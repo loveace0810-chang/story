@@ -1,107 +1,136 @@
-const app=document.querySelector('#app'), audio=document.querySelector('audio')
+const $=q=>document.querySelector(q), app=$('main'), audio=$('audio')
 const books=[
- {title:'小豬阿力變強壯',dir:'pig',times:[0,23.667,38.25,51.625,63.583,75.375,94.542,109.5,128,140.583,152.125,166,185.875]},
- {title:'小魚找媽媽',dir:'fish',times:fishTimes,covers:true,ext:'png'}
+ {title:'小豬阿力變強壯',dir:'pig',ext:'jpg',times:[0,7,23.667,28.865,38.25,45,51.625,58.6,63.583,69.102,75.375,89.346,94.542,102.832,109.5,119.442,128,132.596,140.583,145.81,152.125,159.288,166,171.776,185.875]},
+ {title:'小魚找媽媽',dir:'fish',ext:'png',times:[0.0, 4.667, 10.417, 14.042, 21.125, 24.833, 31.292, 37.542, 44.792, 51.625, 57.917, 63.417, 70.708, 75.833, 86.583, 97.958, 105.958, 114.625, 122.917, 134.167, 141.833, 149.208, 158.125, 166.833, 181.667, 191.042]}
 ]
-const imagePath=(b,p)=>b.dir+'/'+p+'.'+(b.ext||'jpg')
-const icons=['M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20']
-const icon=i=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${icons[i]}"/></svg>`
-let book,page,mode
-function home(){
- mode='home'
- audio.pause()
- app.className=''
- app.innerHTML='<h1>亦宸的<span>原創故事集</span></h1><div class="library">'+books.map((b,i)=>`
- <article><button class="cover" onclick="readBook(${i})"><img src="${imagePath(b,0)}" alt="${b.title}"></button>
- <div class="actions"><button onclick="readBook(${i})">${icon(0)}看故事</button></div></article>`).join('')+'</div>'
+const icons={
+ book:'M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20',
+ one:'M5 3H19V21H5Z',prev:'M15 5L8 12L15 19',next:'M9 5L16 12L9 19',
+ listen:'M3 16V12a9 9 0 0 1 18 0v4M3 13h4v7H5q-2 0-2-2zM21 13h-4v7h2q2 0 2-2z',
+ pause:'M8 5V19M16 5V19',video:'M3 5H21V19H3ZM10 9L15 12L10 15Z',
+ expand:'M3 9V3H9M15 3H21V9M3 15V21H9M15 21H21V15',
+ close:'M5 5L19 19M5 19L19 5'
 }
-const back='<button onclick="home()">‹ 回書架</button>'
-function readBook(i){
- book=books[i]
- mode='read'
+const icon=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[k]}"/></svg>`
+const src=(b,p)=>b.dir+'/'+p+'.'+b.ext
+const portrait=matchMedia('(orientation:portrait) and (max-width:1000px)')
+let book,page,single,selected=0
+function home(){
+ audio.pause()
+ book=null
+ app.className='home'
+ app.innerHTML=`<svg class="plane" viewBox="0 0 220 64" aria-hidden="true"><path d="M2 51C49 64 95 28 68 21S52 71 148 28" fill="none" stroke="#d79458" stroke-dasharray="4 6"/><path fill="#e96a46" d="M139 19L205 4L173 51L160 30Z"/><path fill="#ffb674" d="M160 30L205 4L166 35L159 44Z"/></svg>
+ <h1>亦宸的<span>原創故事集</span></h1>
+ <div class="library">${books.map((b,i)=>`<article>
+ <button class="cover" onclick="openBook(${i})"><img src="${src(b,0)}" alt="${b.title}"></button>
+ <div class="actions"><button onclick="openBook(${i})">${icon('book')}看故事</button><button onclick="openBook(${i},true)">${icon('listen')}聆聽</button></div>
+ </article>`).join('')}</div>
+ <div class="dots">${books.map((b,i)=>`<button aria-label="${b.title}" onclick="choose(${i})"></button>`).join('')}</div>`
+ const list=$('.library')
+ list.onscroll=()=>{if(list.scrollWidth>list.clientWidth)mark(list.scrollLeft>(list.scrollWidth-list.clientWidth)/2?1:0)}
+ choose(selected,false)
+}
+function mark(i){
+ selected=i
+ document.querySelectorAll('.dots button').forEach((el,n)=>el.setAttribute('aria-pressed',n===i))
+}
+function choose(i,smooth=true){
+ mark(i)
+ const list=$('.library')
+ list.scrollTo({left:i*list.scrollWidth,behavior:smooth?'smooth':'instant'})
+}
+function openBook(i,play=false){
+ selected=i;book=books[i];page=0;single=portrait.matches
  audio.src=book.dir+'/story.mp3'
  app.className='reader '+book.dir
- app.innerHTML=`<nav>${back}<strong>${book.title}</strong><button id="listen" class="primary" onclick="listen()">▶ 聆聽</button></nav>
- <div class="spread"><div class="binding"></div></div>
- <footer><button onclick="turn(-1)">‹ 上一頁</button><output></output><button onclick="turn(1)">下一頁 ›</button></footer>
- <small>點左右頁或滑動翻頁　·　聆聽時自動翻頁${book.covers?'　<a href="fish/story.mp4" target="_blank" rel="noopener" onclick="audio.pause()">看影片</a>':''}</small>`
- const area=app.querySelector('.spread')
+ app.innerHTML=`<nav><button onclick="home()" aria-label="回書架">${icon('prev')}<span>書架</span></button>
+ <strong>${book.title}</strong>
+ <div>${i?'<a href="fish/story.mp4" onclick="audio.pause()" target="_blank" rel="noopener" aria-label="看影片">'+icon('video')+'</a>':''}
+ <button id="layout" onclick="single=!single;render()"></button>
+ <button aria-label="專心閱讀" onclick="focusBook()">${icon('expand')}</button></div></nav>
+ <section><div class="paper"></div></section>
+ <footer><div class="progress"><input type="range" min="0" max="${book.times.length-1}" aria-label="跳到指定頁" oninput="go(+this.value)"><output></output></div>
+ <div class="controls"><button id="prev" onclick="turn(-1)" aria-label="上一頁">${icon('prev')}</button><button id="listen" onclick="listen()"></button><button id="next" onclick="turn(1)" aria-label="下一頁">${icon('next')}</button></div></footer>
+ <button class="exit" aria-label="顯示工具列" onclick="focusBook()">${icon('close')}</button>`
+ const area=$('section')
  let start
  area.onpointerdown=e=>{
-   if(!e.isPrimary||e.button!==0)return
-   start=e.clientX
-   area.setPointerCapture(e.pointerId)
+  if(!e.isPrimary){start=null;return}
+  if(e.button===0){start=e.clientX;area.setPointerCapture(e.pointerId)}
  }
- area.onpointercancel=()=>{start=undefined}
+ area.onpointercancel=()=>start=null
  area.onpointerup=e=>{
-   if(!e.isPrimary||start===undefined)return
-   const diff=e.clientX-start
-   start=undefined
-   const tap=page===0?1:page===book.times.length-1?-1:e.clientX>innerWidth/2?1:-1
-   turn(Math.abs(diff)>32?Math.sign(-diff):tap)
+  if(start==null||!e.isPrimary)return
+  const dx=e.clientX-start;start=null
+  if(Math.abs(dx)>30)return turn(-Math.sign(dx))
+  const x=(e.clientX-area.getBoundingClientRect().left)/area.clientWidth
+  if(x>.37&&x<.63)return focusBook()
+  turn(x>.5?1:-1)
  }
- page=null
- show(0)
+ render();update()
+ if(play)listen()
 }
-// Each opening has an even left page and an odd right page.
-function sheet(p,cover=false){
- if(!cover&&(p<1||p>24))return ''
- const label=cover?(p===0?'封面':'封底'):'第 '+p+' 頁'
- return `<div class="sheet ${p%2?'right':'left'}"><img draggable="false" src="${imagePath(book,p)}" alt="${label}"></div>`
-}
-const offset=n=>n===0||n===13?'-25%':n===12||n===-1?'25%':'0%'
-function show(index){
- const shift=book.covers?1:0
- const prev=page===null?null:page-shift
- page=index
- const n=index-shift
- const binding=app.querySelector('.binding')
- const left=2*n
- const cover=n===-1||n===13
- const still=cover?sheet(n===-1?0:25,true):sheet(left)+sheet(left+1)
- binding.getAnimations().forEach(a=>a.cancel())
- binding.style.transform='translateX('+offset(n)+')'
- if(!cover&&prev!==null&&prev>=0&&prev<=12&&Math.abs(prev-n)===1&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
-   const first=2*Math.min(prev,n)
-   // The turning leaf carries the odd page on its front and the next even page on its back.
-   binding.innerHTML=sheet(first)+sheet(first+3)+
-    '<div class="leaf">'+sheet(first+1)+sheet(first+2)+'</div>'
-   const leaf=binding.querySelector('.leaf')
-   const timing={duration:610,easing:'cubic-bezier(.38,.06,.24,1)',fill:'both'}
+function focusBook(){app.classList.toggle('focus')}
+const pair=p=>!single&&p>=2&&p<24
+const first=p=>pair(p)?p-p%2:p
+function render(direction=0){
+ const n=first(page),two=pair(n),paper=$('.paper')
+ paper.className='paper'+(two?' pair':'')
+ const label=n===0?'封面':n===25?'封底':(two?n+'–'+(n+1):n)+' / 24'
+ $('output').textContent=label
+ $('input').value=page
+ $('input').setAttribute('aria-valuetext',label)
+ $('input').style.setProperty('--read',100*page/(book.times.length-1)+'%')
+ $('#prev').disabled=n===0
+ $('#next').disabled=n===book.times.length-1
+ $('#layout').innerHTML=icon(single?'book':'one')+'<span>'+(single?'雙頁':'單頁')+'</span>'
+ $('#layout').setAttribute('aria-label',single?'改看雙頁':'改看單頁')
+ const key=n+':'+two
+ if(paper.dataset.key===key)return
+ paper.dataset.key=key
+ const img=p=>`<img src="${src(book,p)}" draggable="false" alt="${p===0?'封面':p===25?'封底':'第 '+p+' 頁'}">`
+ const old=paper.firstElementChild,flip=old&&two&&old.children.length===2&&direction
+ paper.innerHTML='<div class="pages">'+img(n)+(two?img(n+1):'')+'</div>'
+ if(direction&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  if(flip){
+   const leaf=document.createElement('div')
+   leaf.className='leaf'
+   const current=paper.firstChild
+   const under=old.children[direction>0?0:1].cloneNode()
+   under.style.cssText='position:absolute;width:50%;height:100%;top:0;left:'+(direction>0?0:50)+'%'
+   paper.append(under)
+   leaf.append((direction>0?old:current).lastChild.cloneNode(),(direction>0?current:old).firstChild.cloneNode())
+   paper.append(leaf)
    const frames=[{transform:'rotateY(0deg)'},{transform:'rotateY(-180deg)'}]
-   binding.animate([{transform:'translateX('+offset(prev)+')'},{transform:binding.style.transform}],{duration:timing.duration,easing:timing.easing})
-   const flip=leaf.animate(n>prev?frames:frames.reverse(),timing)
-   flip.onfinish=()=>{if(leaf.isConnected)binding.innerHTML=still}
- }else binding.innerHTML=still
- for(const p of [left-2,left-1,left+2,left+3]){
-   if(p>=1-shift&&p<=24+shift)new Image().src=imagePath(book,p)
+   leaf.animate(direction>0?frames:frames.reverse(),{duration:470,easing:'ease-in-out',fill:'both'}).onfinish=()=>{leaf.remove();under.remove()}
+  }else paper.firstChild.animate([{opacity:.45,transform:'translateX('+direction*5+'%) rotateY('+direction*14+'deg)'},{opacity:1,transform:'none'}],250)
  }
- app.querySelector('output').textContent=cover?(n===-1?'封面':'封底'):(n===0?'1':n===12?'24':left+'–'+(left+1))+' / 24'
- app.querySelector('footer button').disabled=index===0
- app.querySelector('footer button:last-child').disabled=index===book.times.length-1
+ for(let p=n-1;p<=n+(two?3:1);p++)if(p>=0&&p<book.times.length)new Image().src=src(book,p)
 }
-function turn(d){
- if(page+d<0||page+d>=book.times.length)return
- show(page+d)
- audio.currentTime=book.times[page]
- update()
+function go(p){
+ if(p<0||p>=book.times.length)return
+ const d=Math.sign(p-page);page=p;render(d)
+ audio.currentTime=book.times[p]
 }
+function turn(d){const n=first(page);go(first(n+(d>0&&pair(n)?2:d)))}
 function update(){
- if(mode==='read')app.querySelector('#listen').textContent=audio.ended?'↻ 重聽':audio.paused?'▶ 聆聽':'Ⅱ 暫停'
+ if(book)$('#listen').innerHTML=icon(audio.paused?'listen':'pause')+(audio.ended?'重聽':audio.paused?'聆聽':'暫停')
 }
 async function listen(){
  if(!audio.paused)return audio.pause()
- if(audio.ended){audio.currentTime=0;show(0)}
- try{await audio.play()}catch(e){if(mode==='read'&&e.name!=='AbortError')app.querySelector('small').textContent='無法播放，請確認音檔是否存在。'}
+ if(audio.ended)go(0)
+ try{await audio.play()}catch(e){if(book&&e.name!=='AbortError')$('#listen').textContent='再試一次'}
 }
 audio.onplay=audio.onpause=audio.onended=update
 audio.ontimeupdate=()=>{
- if(mode!=='read'||audio.paused||audio.seeking)return
- const n=book.times.findLastIndex(t=>t<=audio.currentTime+.001)
- if(page!==n)show(n)
+ if(!book||audio.paused||audio.seeking)return
+ const p=book.times.findLastIndex(t=>t<=audio.currentTime+.001)
+ if(p!==page){const d=Math.sign(p-page);page=p;render(d)}
 }
+portrait.onchange=()=>{if(book){single=portrait.matches;render()}else choose(selected,false)}
 document.onkeydown=e=>{
- if(e.key==='Escape')home()
- if(mode==='read'&&['ArrowLeft','ArrowRight'].includes(e.key))turn(e.key==='ArrowLeft'?-1:1)
+ if(!book)return
+ if(e.key==='Escape')return app.classList.contains('focus')?focusBook():home()
+ if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();turn(e.key==='ArrowLeft'?-1:1)}
 }
 home()
