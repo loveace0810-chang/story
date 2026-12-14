@@ -60,6 +60,8 @@ function choose(i,smooth=true){
 }
 function openBook(i,play=false){
  selected=i;book=books[i];page=0;single=portrait.matches
+ // The shelf cover is already cached. Prioritize the first story page alongside it.
+ load(src(book,1,pageWidth(1))).catch(()=>{})
  app.className='reader '+book.dir
  app.innerHTML=`<nav><button onclick="home()" aria-label="回書架">${icon('prev')}<span>書架</span></button>
  <strong>${book.title}</strong>
@@ -91,6 +93,11 @@ function openBook(i,play=false){
 function focusBook(){app.classList.toggle('focus')}
 const pair=p=>!single&&p>=2&&p<24
 const first=p=>pair(p)?p-p%2:p
+function pageWidth(p){
+ const available=Math.min(innerWidth/(pair(p)?2:1),innerHeight*.75)
+ if(p===0&&available<=460)return 540
+ return book.dir==='pig'&&available>460?1200:750
+}
 async function render(direction=0){
  const request=++revision
  const n=first(page),two=pair(n),paper=$('.paper')
@@ -103,7 +110,7 @@ async function render(direction=0){
  $('#next').disabled=n===book.times.length-1
  $('#layout').innerHTML=icon(single?'book':'one')+'<span>'+(single?'雙頁':'單頁')+'</span>'
  $('#layout').setAttribute('aria-label',single?'改看雙頁':'改看單頁')
- const width=book.dir==='pig'&&Math.min(innerWidth/(two?2:1),innerHeight*.75)>460?1200:750
+ const width=pageWidth(n)
  const key=n+':'+two+':'+width
  if(paper.dataset.key===key){paper.removeAttribute('aria-busy');return}
  paper.setAttribute('aria-busy','true')
@@ -154,7 +161,7 @@ async function render(direction=0){
  const next=n+(two?2:1)
  const ahead=navigator.connection?.saveData?1:two?4:3
  for(let p=next;p<Math.min(next+ahead,book.times.length);p++)
-  load(src(book,p,width),'low').catch(()=>{})
+  load(src(book,p,pageWidth(p)),'low').catch(()=>{})
 }
 function go(p){
  if(p<0||p>=book.times.length)return
