@@ -4,6 +4,7 @@ const books=[
  {title:'小魚找媽媽',dir:'fish',ext:'png',times:[0.0, 4.667, 10.417, 14.042, 21.125, 24.833, 31.292, 37.542, 44.792, 51.625, 57.917, 63.417, 70.708, 75.833, 86.583, 97.958, 105.958, 114.625, 122.917, 134.167, 141.833, 149.208, 158.125, 166.833, 181.667, 191.042]}
 ]
 const icons={
+ game:'M7 6H17Q21 6 22 17Q22 22 16 16H8Q2 22 2 17Q3 6 7 6ZM6 11H10M8 9V13M15 12h.3M18 10h.3',
  book:'M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20',
  one:'M5 3H19V21H5Z',prev:'M15 5L8 12L15 19',next:'M9 5L16 12L9 19',
  listen:'M3 16V12a9 9 0 0 1 18 0v4M3 13h4v7H5q-2 0-2-2zM21 13h-4v7h2q2 0 2-2z',
@@ -42,7 +43,7 @@ function home(){
  <h1>亦宸的<span>原創故事集</span></h1>
  <div class="library">${books.map((b,i)=>`<article>
  <button class="cover" onclick="openBook(${i})"><img src="${src(b,0)}" alt="${b.title}"></button>
- <div class="actions"><button onclick="openBook(${i})">${icon('book')}看故事</button><button onclick="openBook(${i},true)">${icon('listen')}聆聽</button></div>
+ <div class="actions"><button onclick="openBook(${i})">${icon('book')}看故事</button><button onclick="openBook(${i},true)">${icon('listen')}聆聽</button>${b.dir==='pig'?'<a href="ali/index.html">'+icon('game')+'玩遊戲</a>':''}</div>
  </article>`).join('')}</div>
  <div class="dots">${books.map((b,i)=>`<button aria-label="${b.title}" onclick="choose(${i})"></button>`).join('')}</div>`
  const list=$('.library')

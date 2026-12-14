@@ -1,5 +1,5 @@
 @font-face{font-family:round;src:url(fonts/numbers.woff);font-display:swap}
-@font-face{font-family:round;src:url(fonts/reading.woff);unicode-range:U+3400-9FFF;font-display:swap}
+@font-face{font-family:round;src:url(fonts/reading.woff?v=6);unicode-range:U+3400-9FFF;font-display:swap}
 .paper[aria-busy=true]:after{content:"";position:absolute;bottom:0;left:0;height:4px;background:#125f58;animation:loading 1s .25s infinite alternate}
 @keyframes loading{from{width:0}to{width:95%}}
 *{box-sizing:border-box}
@@ -13,7 +13,7 @@ button svg,a svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-wid
 h1{font-size:min(7.5vw,6.3vh,58px);font-weight:400;margin:0;white-space:nowrap;letter-spacing:.03em}
 h1 span{color:#ce502e}
 .library{display:flex;gap:min(7vw,110px);padding:clamp(24px,5svh,56px) 0 32px}
-article{--color:#b94126;--soft:#ffe5d5;width:min(36vw,42svh,370px)}
+article{container-type:inline-size;--color:#b94126;--soft:#ffe5d5;width:min(36vw,42svh,370px)}
 article+article{--color:#06675f;--soft:#d6efe8}
 .cover{width:100%;position:relative;border-radius:5px 15px 15px 5px;box-shadow:0 2px #efe5d7,0 4px white,0 6px #d1bfa8,0 17px 26px -8px #563d2447;transition:transform .25s}
 .cover img{width:100%;aspect-ratio:3/4;border-radius:inherit}
@@ -68,3 +68,8 @@ nav strong,nav span,input{display:none}
 footer{padding:0}.progress{font-size:12px}#listen{width:48px;font-size:0;gap:0}
 .focus section{grid-column:1/-1}
 }
+.actions a{background:#ffda80;color:#653c11;text-decoration:none}
+.actions:has(a){display:grid;grid-template-columns:1.14fr .88fr 1.14fr;gap:2cqw}
+.actions:has(a)>*{font-size:clamp(12px,5cqw,18px);gap:1cqw;white-space:nowrap}
+@container(max-width:309px){.actions:has(a) svg{display:none}}
+@container(max-width:205px){.actions:has(a){gap:2px}.actions:has(a)>*{font-size:11px}}
