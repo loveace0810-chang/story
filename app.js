@@ -12,11 +12,30 @@ const icons={
  close:'M5 5L19 19M5 19L19 5'
 }
 const icon=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[k]}"/></svg>`
-const src=(b,p)=>b.dir+'/'+p+'.'+b.ext
+const src=(b,p,w=540)=>b.dir+'/'+p+'-'+w+'.webp'
+const cache=new Map()
+let revision=0
+function load(url,priority='high'){
+ const hit=cache.get(url)
+ if(hit){
+  cache.delete(url);cache.set(url,hit)
+  if(priority==='high')hit.image.fetchPriority='high'
+  return hit.ready
+ }
+ const image=new Image()
+ image.fetchPriority=priority
+ image.src=url
+ const ready=image.decode().then(()=>image).catch(err=>{cache.delete(url);throw err})
+ cache.set(url,{image,ready})
+ if(cache.size>8)cache.delete(cache.keys().next().value)
+ return ready
+}
 const portrait=matchMedia('(orientation:portrait) and (max-width:1000px)')
 let book,page,single,selected=0
 function home(){
+ revision++
  audio.pause()
+ if(audio.hasAttribute('src')){audio.removeAttribute('src');audio.load()}
  book=null
  app.className='home'
  app.innerHTML=`<svg class="plane" viewBox="0 0 220 64" aria-hidden="true"><path d="M2 51C49 64 95 28 68 21S52 71 148 28" fill="none" stroke="#d79458" stroke-dasharray="4 6"/><path fill="#e96a46" d="M139 19L205 4L173 51L160 30Z"/><path fill="#ffb674" d="M160 30L205 4L166 35L159 44Z"/></svg>
@@ -41,7 +60,6 @@ function choose(i,smooth=true){
 }
 function openBook(i,play=false){
  selected=i;book=books[i];page=0;single=portrait.matches
- audio.src=book.dir+'/story.mp3'
  app.className='reader '+book.dir
  app.innerHTML=`<nav><button onclick="home()" aria-label="回書架">${icon('prev')}<span>書架</span></button>
  <strong>${book.title}</strong>
@@ -73,9 +91,9 @@ function openBook(i,play=false){
 function focusBook(){app.classList.toggle('focus')}
 const pair=p=>!single&&p>=2&&p<24
 const first=p=>pair(p)?p-p%2:p
-function render(direction=0){
+async function render(direction=0){
+ const request=++revision
  const n=first(page),two=pair(n),paper=$('.paper')
- paper.className='paper'+(two?' pair':'')
  const label=n===0?'封面':n===25?'封底':(two?n+'–'+(n+1):n)+' / 24'
  $('output').textContent=label
  $('input').value=page
@@ -85,12 +103,40 @@ function render(direction=0){
  $('#next').disabled=n===book.times.length-1
  $('#layout').innerHTML=icon(single?'book':'one')+'<span>'+(single?'雙頁':'單頁')+'</span>'
  $('#layout').setAttribute('aria-label',single?'改看雙頁':'改看單頁')
- const key=n+':'+two
- if(paper.dataset.key===key)return
+ const width=book.dir==='pig'&&Math.min(innerWidth/(two?2:1),innerHeight*.75)>460?1200:750
+ const key=n+':'+two+':'+width
+ if(paper.dataset.key===key){paper.removeAttribute('aria-busy');return}
+ paper.setAttribute('aria-busy','true')
+ const pages=document.createElement('div')
+ pages.className='pages'
+ const currentBook=book
+ async function prepare(p){
+  let image
+  try{image=await load(src(currentBook,p,width))}
+  catch{image=await load(currentBook.dir+'/'+p+'.'+currentBook.ext)}
+  image.draggable=false
+  image.alt=p===0?'封面':p===25?'封底':'第 '+p+' 頁'
+  return image
+ }
+ let images
+ try{images=await Promise.all((two?[n,n+1]:[n]).map(prepare))}
+ catch{
+  if(request===revision){
+   paper.removeAttribute('aria-busy')
+   audio.pause()
+   const retry=document.createElement('button')
+   retry.textContent='再試一次';retry.onclick=()=>render()
+   $('output').replaceChildren(retry)
+  }
+  return
+ }
+ if(request!==revision)return
+ pages.append(...images)
+ paper.removeAttribute('aria-busy')
+ paper.className='paper'+(two?' pair':'')
  paper.dataset.key=key
- const img=p=>`<img src="${src(book,p)}" draggable="false" alt="${p===0?'封面':p===25?'封底':'第 '+p+' 頁'}">`
  const old=paper.firstElementChild,flip=old&&two&&old.children.length===2&&direction
- paper.innerHTML='<div class="pages">'+img(n)+(two?img(n+1):'')+'</div>'
+ paper.replaceChildren(pages)
  if(direction&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
   if(flip){
    const leaf=document.createElement('div')
@@ -105,12 +151,15 @@ function render(direction=0){
    leaf.animate(direction>0?frames:frames.reverse(),{duration:470,easing:'ease-in-out',fill:'both'}).onfinish=()=>{leaf.remove();under.remove()}
   }else paper.firstChild.animate([{opacity:.45,transform:'translateX('+direction*5+'%) rotateY('+direction*14+'deg)'},{opacity:1,transform:'none'}],250)
  }
- for(let p=n-1;p<=n+(two?3:1);p++)if(p>=0&&p<book.times.length)new Image().src=src(book,p)
+ const next=n+(two?2:1)
+ const ahead=navigator.connection?.saveData?1:two?4:3
+ for(let p=next;p<Math.min(next+ahead,book.times.length);p++)
+  load(src(book,p,width),'low').catch(()=>{})
 }
 function go(p){
  if(p<0||p>=book.times.length)return
  const d=Math.sign(p-page);page=p;render(d)
- audio.currentTime=book.times[p]
+ if(audio.hasAttribute('src'))audio.currentTime=book.times[p]
 }
 function turn(d){const n=first(page);go(first(n+(d>0&&pair(n)?2:d)))}
 function update(){
@@ -119,6 +168,10 @@ function update(){
 async function listen(){
  if(!audio.paused)return audio.pause()
  if(audio.ended)go(0)
+ if(!audio.hasAttribute('src')){
+  audio.src=book.dir+'/story.mp3'
+  audio.currentTime=book.times[page]
+ }
  try{await audio.play()}catch(e){if(book&&e.name!=='AbortError')$('#listen').textContent='再試一次'}
 }
 audio.onplay=audio.onpause=audio.onended=update

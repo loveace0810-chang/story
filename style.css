@@ -1,5 +1,7 @@
-@font-face{font-family:round;src:url(round.ttf);font-display:swap}
-@font-face{font-family:round;src:url(fonts/StoryZhuyin.ttf);unicode-range:U+3400-9FFF;font-display:swap}
+@font-face{font-family:round;src:url(fonts/numbers.woff);font-display:swap}
+@font-face{font-family:round;src:url(fonts/reading.woff);unicode-range:U+3400-9FFF;font-display:swap}
+.paper[aria-busy=true]:after{content:"";position:absolute;bottom:0;left:0;height:4px;background:#125f58;animation:loading 1s .25s infinite alternate}
+@keyframes loading{from{width:0}to{width:95%}}
 *{box-sizing:border-box}
 body{margin:0;background:#fff9ee;color:#183f40;font:18px round,sans-serif;--ink:#125f58;--accent:#e65c37}
 button,a{font:inherit;border:0;color:inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;background:none;padding:0;touch-action:manipulation;min-width:44px;min-height:44px;border-radius:40px;-webkit-tap-highlight-color:transparent}

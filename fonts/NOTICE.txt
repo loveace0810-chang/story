@@ -28,3 +28,4 @@ limitations under the License.
 但應依循 Apache 2.0 規範標示原始著作權聲明與修改內容。
 
 StoryZhuyin is a renamed BpmfHuninn derivative with modified contextual pronunciation rules (GSUB).
+Reading and numbers WOFF files contain subsets of StoryZhuyin and jf open huninn for the reader interface.
