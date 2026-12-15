@@ -68,6 +68,7 @@ function openBook(i,play=false){
  <strong>${book.title}</strong>
  <div>${i?'<a href="fish/story.mp4" onclick="audio.pause()" target="_blank" rel="noopener" aria-label="看影片">'+icon('video')+'</a>':''}
  <button id="layout" onclick="single=!single;render()"></button>
+ <button id="zoom" aria-label="放大閱讀" aria-pressed="false" onclick="zoomBook()"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6M7 10h6"/><path class="plus" d="M10 7v6"/></svg></button>
  <button aria-label="專心閱讀" onclick="focusBook()">${icon('expand')}</button></div></nav>
  <section><div class="paper"></div></section>
  <footer><div class="progress"><input type="range" min="0" max="${book.times.length-1}" aria-label="跳到指定頁" oninput="go(+this.value)"><output></output></div>
@@ -77,13 +78,17 @@ function openBook(i,play=false){
  let start
  area.onpointerdown=e=>{
   if(!e.isPrimary){start=null;return}
-  if(e.button===0){start=e.clientX;area.setPointerCapture(e.pointerId)}
+  if(e.button===0){start=[e.clientX,e.clientY];area.setPointerCapture(e.pointerId)}
  }
  area.onpointercancel=()=>start=null
  area.onpointerup=e=>{
   if(start==null||!e.isPrimary)return
-  const dx=e.clientX-start;start=null
-  if(Math.abs(dx)>30)return turn(-Math.sign(dx))
+  const dx=e.clientX-start[0],dy=e.clientY-start[1];start=null
+  if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx))return
+  if(Math.abs(dx)>30){
+   if(!app.classList.contains('zoom')||area.scrollWidth<=area.clientWidth+1)turn(-Math.sign(dx))
+   return
+  }
   const x=(e.clientX-area.getBoundingClientRect().left)/area.clientWidth
   if(x>.37&&x<.63)return focusBook()
   turn(x>.5?1:-1)
@@ -92,6 +97,12 @@ function openBook(i,play=false){
  if(play)listen()
 }
 function focusBook(){app.classList.toggle('focus')}
+function zoomBook(){
+ const zoom=app.classList.toggle('zoom')
+ $('#zoom').setAttribute('aria-pressed',zoom)
+ $('#zoom').setAttribute('aria-label',zoom?'還原大小':'放大閱讀')
+ $('section').scrollTo(0,0)
+}
 const pair=p=>!single&&p>=2&&p<24
 const first=p=>pair(p)?p-p%2:p
 function pageWidth(p){
@@ -145,6 +156,7 @@ async function render(direction=0){
  paper.dataset.key=key
  const old=paper.firstElementChild,flip=old&&two&&old.children.length===2&&direction
  paper.replaceChildren(pages)
+ if(app.classList.contains('zoom'))$('section').scrollTo(0,0)
  if(direction&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
   if(flip){
    const leaf=document.createElement('div')
