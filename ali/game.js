@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id),stage=$('stage'),bg=$('bg'),modal=$('modal'),hint=$('hint'),hud=$('hud')
 const roundSeconds=15
 const records=new Map()
-const thresholds=[[3,6],[4,8],[4,8],[5,9],[3,6]]
+const thresholds=[[3,6],[4,8],[3,6],[5,9],[3,6]]
 function rating(i,score){
  const [two,three]=thresholds[i]
  return score>=three?3:score>=two?2:1
@@ -50,6 +50,7 @@ const sports=['跳繩','足球','腳踏車','游泳','障礙跑'],seasons=['春�
 const medals=[
  ['wake4','賴床剋星','叫醒阿力'],['things2','房間探險家','試過房間六種互動'],['stride4','跳繩小達人','連續跳五次'],['kit0','神射手','一輪踢進五球'],['sport0','單車高手','一輪撿六顆星星'],['sport3','小小游泳家','一輪撿六顆星星'],['kit3','障礙挑戰者','連續通過五個障礙'],['kit2','運動小英雄','完成五項運動'],['sport5','賽跑冠軍','決賽第一名']]
 const earned=new Set(),eggs=new Set()
+let gesture=null
 let scene,round,clock=0,tick,action,held=false,paused=false,muted=false,last=0,notice=0,ac,beat=0,beatTime=0
 const at=(x,y,body,id='',size=1,cls='')=>`<div id="${id}" class="at ${cls}" style="left:${x}%;top:${y}%;font-size:${size}em">${body}</div>`
 const btn=(id,text,cls='')=>`<button class="${cls}" data-id="${id}">${text}</button>`
@@ -72,7 +73,7 @@ function stopVoice(){voiceIndex++;speech.pause();talking=false;continueVoice=fal
 function voice(key){
  stopVoice()
  if(muted)return
- speech.src='voice/'+key+'.mp3';talking=true
+ speech.src='voice/'+key+'.mp3'+(key==='year'?'?v=7':'');talking=true
  const id=voiceIndex
  speech.play().catch(()=>{if(id===voiceIndex)talking=false})
 }
@@ -89,6 +90,22 @@ function tone(freq=520,length=.13,volume=.055,end=freq*1.25){
  o.frequency.value=freq;o.frequency.exponentialRampToValueAtTime(end,t+length)
  g.gain.value=volume;g.gain.exponentialRampToValueAtTime(.0001,t+length)
  o.connect(g).connect(ac.destination);o.start();o.stop(t+length)
+}
+function ringAlarm(){
+ if(!ac||muted||paused)return
+ // Two alternating bells with short, inharmonic overtones.
+ const start=ac.currentTime
+ for(let k=0;k<7;k++){
+  const t=start+k*.092
+  for(const [ratio,level] of [[1,.068],[1.57,.024],[2.32,.012]]){
+   const o=ac.createOscillator(),g=ac.createGain()
+   o.frequency.value=(k%2?1590:1940)*ratio
+   g.gain.setValueAtTime(0,t)
+   g.gain.linearRampToValueAtTime(level,t+.003)
+   g.gain.exponentialRampToValueAtTime(.0001,t+.15)
+   o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.16)
+  }
+ }
 }
 function startPop(){
  if(!ac||muted||paused)return
@@ -114,7 +131,7 @@ function medal(n){
  flash(medals[n][1]);tone(540,.49,.12,1450)
 }
 function reset(name,title,back,html,msg,controls,fn,preview=false){
- stopVoice();$('world').dataset.scene=name;scene=name;clock=notice=beatTime=0;held=false;tick=null;action=fn
+ stopVoice();$('world').dataset.scene=name;scene=name;clock=notice=beatTime=0;held=false;gesture=null;tick=null;action=fn
  window.speechSynthesis?.cancel()
  $('title').textContent=title;hud.textContent=$('toast').textContent=''
  bg.replaceChildren();bg.style.cssText='';bg.className=back
@@ -126,7 +143,7 @@ function reset(name,title,back,html,msg,controls,fn,preview=false){
  stage.animate([{opacity:.2},{opacity:1}],{duration:300})
 }
 function pause(html=''){
- continueVoice=!speech.paused;speech.pause();paused=true;held=false;ac?.suspend();window.speechSynthesis?.cancel()
+ continueVoice=!speech.paused;speech.pause();paused=true;held=false;gesture=null;ac?.suspend();window.speechSynthesis?.cancel()
  document.body.classList.add('paused')
  modal.innerHTML=(html||'<h2>休息一下</h2>')+btn('resume','繼續','go')+btn('restart','從頭玩')+'<a href="../index.html">回書架</a>'
  modal.showModal()
@@ -163,15 +180,39 @@ document.onclick=e=>{
  if(!paused&&!waiting)action?.(id,e)
 }
 stage.onpointerdown=e=>{
- if(paused||waiting||!e.isPrimary)return
- if(scene==='swim'){held=true;stage.setPointerCapture(e.pointerId)}
+ if(paused||waiting||!e.isPrimary||e.button!==0)return
+ if(scene==='race')action('l')
  if(scene==='rope')action('jump')
- if(scene==='soccer'&&e.button===0&&e.target.closest('#net'))action('shoot',e)
+ if(scene==='soccer'&&e.target.closest('#net'))action('shoot',e)
+ if(['bike','hurdle','swim'].includes(scene)){
+  stage.setPointerCapture(e.pointerId)
+  gesture={id:e.pointerId,x:e.clientX,y:e.clientY}
+  if(scene==='swim')held=true
+ }
 }
-stage.onpointerup=stage.onpointercancel=()=>held=false
+function swipe(e,released){
+ if(gesture?.id!==e.pointerId||paused||waiting)return
+ if(scene==='swim'){if(released){held=false;gesture=null}return}
+ const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y
+ const bike=scene==='bike',delta=bike?dx:dy
+ const threshold=clamp(stage.clientHeight*.05,16,28)
+ if(Math.abs(delta)>=threshold&&Math.abs(delta)>Math.abs(bike?dy:dx)){
+  action(bike?(dx<0?'l':'r'):(dy<0?'jump':'duck'))
+ }else if(!released)return
+ else if(Math.hypot(dx,dy)<threshold){
+  const rect=stage.getBoundingClientRect()
+  action(bike?(gesture.x<rect.left+rect.width/2?'l':'r'):'jump')
+ }
+ gesture=null
+}
+stage.onpointermove=e=>swipe(e,false)
+stage.onpointerup=e=>swipe(e,true)
+stage.onpointercancel=stage.onlostpointercapture=e=>{
+ if(gesture?.id===e.pointerId){gesture=null;held=false}
+}
 document.onkeydown=e=>{
  if(paused)return
- const id=({ArrowLeft:'l',ArrowRight:'r',KeyA:'l',KeyD:'r',ArrowUp:'jump',ArrowDown:'duck',Space:'jump'})[e.code]
+ const id=({ArrowLeft:'l',ArrowRight:'r',KeyA:'l',KeyD:'r',ArrowUp:'jump',ArrowDown:'duck',Space:scene==='race'?'l':'jump'})[e.code]
  if(e.code==='Escape')return pause()
  if(waiting||!id||!['race','rope','bike','swim','hurdle'].includes(scene))return
  e.preventDefault();if(e.repeat)return
@@ -212,7 +253,7 @@ function bedroom(end){
     if(id==='again')return start()
     if(id==='shelf'){location.href='../index.html';return}
     if(id==='0'&&!ending){
-     ending=1;tone(860);voice('mom');hint.textContent='媽媽，去運動吧！'
+     ending=1;ringAlarm();voice('mom');hint.textContent='媽媽，去運動吧！'
      $('kid').classList.add('hop')
     }else if(id==='5'&&ending===2){
      ending=3;remove('quilt');voice('together')
@@ -230,7 +271,7 @@ function bedroom(end){
    item.classList.remove('guide')
    idle=clock+6
    if(n===4)voice('wake')
-   if(n===0){tone(900,.6,.11,810);item.animate([{rotate:'-9deg'},{rotate:'9deg'}],{duration:70,iterations:8,direction:'alternate'})}
+   if(n===0){ringAlarm();item.animate([{rotate:'-9deg'},{rotate:'9deg'}],{duration:70,iterations:8,direction:'alternate'})}
    if(n===1){remove('curtain');bg.classList.add('sunny')}
    if(n===3)remove('pillow')
    if(n===5)remove('quilt')
@@ -291,7 +332,7 @@ function story(n){
  ['05','阿力，加油！你跑到終點了！','回家找媽媽',()=>story(2),'cheer'],
  ['06','媽媽，為什麼我跑最後一名？','聽媽媽說',()=>story(3),'ask'],
  ['06','小樹每天喝水才能長高。你每天動一動，也會越來越有力氣！','我要練習！',park,'answer'],
- ['08','一年過去了，學校又要舉辦運動會了！','暖身出發！',()=>race(true),'year'],
+ ['08','一年過去，運動會又到了。','暖身出發！',()=>race(true),'year'],
  ['12','你每天的努力，讓你變強壯了！','看看比賽照片',photos,'hug']
  ][n]
  let reply=false
@@ -324,21 +365,19 @@ function confetti(){
 }
 function race(final){
  const steps=final?finalSteps():24
- let count=0,foot='',lastStep=-1,done=0,go=4,distance=0,energy=100
+ let count=0,lastStep=-1,done=0,go=4,distance=0,energy=100
  const runners=[0,0,0]
  reset('race',final?'決賽':'第一次賽跑','stadium','<div id="finish"></div><b id="countdown"></b>'+
  [0,1,2].map(()=>cell('kids',1)).concat(cell('stride',1)).map((c,i)=>at(11,[50,62,74,88][i],c,'r'+i,2.15,'racer')).join('')+
- at(8,92,'','dust',.8),final?'練習有成果！這次只要 '+steps+' 步！':'左右腳輪流踩，慢慢來也可以！',
- btn('l','左腳')+btn('r','右腳'),id=>{
+ at(8,92,'','dust',.8),final?'練習有成果！這次只要 '+steps+' 步！':'連點畫面或按鈕就能跑！',
+ btn('l','快跑！')+btn('r','快跑！'),id=>{
   if(done||clock<3||!['l','r'].includes(id))return
-  if(foot===id){hint.textContent='換另一隻腳！';return}
-  foot=id;lastStep=clock;count++
+  lastStep=clock;count++
   energy=Math.max(0,energy-(final?1:5))
   tone(145,.13,.08,52)
   $('dust').classList.toggle('sweat',energy<30)
   $('dust').animate([{opacity:1},{opacity:0}],300)
-  for(const b of $('controls').children)b.classList.toggle('lit',b.dataset.id!==foot)
-  hint.textContent=(energy<30?'加油！ ':'')+'換'+(foot==='l'?'右':'左')+'腳！'
+  if(energy<30)hint.textContent='加油！繼續點！'
   if(count===steps){done=clock;$('controls').replaceChildren()}
  })
  tick=dt=>{
@@ -351,7 +390,7 @@ function race(final){
    pose('r3','stride',final?walk(clock):3)
    return
   }
-  if(go){go=0;startPop();$('countdown').textContent='砰！';$('countdown').className='bang';hint.textContent='跑！左、右輪流踩！'}
+  if(go){go=0;startPop();$('countdown').textContent='砰！';$('countdown').className='bang';hint.textContent='連點畫面或按鈕，快跑！'}
   if(!done&&clock-lastStep>.8)energy=Math.min(100,energy+dt*(final?5:2))
   const elapsed=done?clock-done:0
   const progress=count/steps
@@ -413,7 +452,7 @@ function park(){
  if(round===1)tone(2800,.65,.018,3600)
  tick=()=>{if(selected>=0){pose("runner","stride",walk(clock));if(clock>=leave)demo(selected)}}
 }
-const rules=['圓圈變綠時，點一下畫面跳起來！','瞄準小熊旁邊，點球門射門！','按左、右換車道，撿星星！','按住畫面下潛，放開上浮。','看到木頭就跳，遇到樹枝就蹲。']
+const rules=['圓圈變綠時，點一下畫面跳起來！','瞄準小熊旁邊，點球門射門！','左右滑或點兩側，撿星星！','按住畫面下潛，放開上浮。','點畫面或上滑跳，下滑蹲！']
 function demo(i){train(i,true)}
 function result(i,score,best){
  const prior=records.get(i)
@@ -607,42 +646,70 @@ function train(i,preview=false,repeat=false){
  // World distance is measured in rows. The rider advances through two rows
  // before the trailing camera catches up. Only the camera moves the scenery.
  const road=[]
- let travelled=0,steer=1
+ let travelled=0,steer=1,trackLayer
  if(i===2){
-  for(let k=0;k<14;k++){
-   const star=preview?[0,1,2,1][k%4]:Math.floor(Math.random()*3)
+  trackLayer=document.createElement('canvas')
+  trackLayer.width=960;trackLayer.height=600
+  bg.append(trackLayer)
+  let star=1
+  for(let k=0;k<10;k++){
+   // The next star is always within one lane of the previous one.
+   star=preview?[0,1,2,1][k%4]:star===1?(Math.random()<.5?0:2):1
    const rock=(star+1+k%2)%3
    for(const [track,art] of [[star,2],[rock,3+k%3]]){
     const id='road'+road.length
     stage.insertAdjacentHTML('beforeend',at(50,30,cell('kit',art),id,1,'ground'))
-    road.push({el:$(id),track,star:art===2,distance:k+.74,passed:false})
+    road.push({el:$(id),track,star:art===2,distance:k+.82,passed:false})
    }
   }
  }
- function bike(dt){
-  travelled+=dt*(clock<slow?.42:1)/(1.7-.54*clock/roundSeconds)
-  steer+=clamp(lane-steer,-dt*6,dt*6)
-  const cycle=Math.floor(travelled/2)
-  const pan=clamp((travelled-2*cycle-1.67)/.33,0,1)
-  const camera=2*cycle+pan*pan*(3-2*pan)*2
-  const scale=d=>1/(1+.52*(d-camera))
-  function project(el,d,track){
-   const size=scale(d)
-   el.style.left=(50+(track-1)*31*size)+'%'
-   el.style.top=(30+65*size)+'%'
-   el.style.scale=size
-   el.style.zIndex=String(100-Math.floor(d*5))
+ // Roadside posts, fallen leaves and pickups share a single vanishing point.
+ const depth=gap=>1/(1+1.85*gap)
+ function roadside(){
+  const c=trackLayer.getContext('2d')
+  c.clearRect(0,0,960,600)
+  for(let k=15;k>=0;k--){
+   const z=depth((k-(travelled*5)%1)/5)
+   for(const sign of [-1,1]){
+    c.setTransform(z,0,0,z,480,177+369*z)
+    const marker=k+Math.floor(travelled*5)
+    const leaf=sign*(430+88*Math.sin(marker*11+sign))
+    c.fillStyle='#a0592552'
+    c.beginPath();c.ellipse(leaf,1,13,4,0,0,7);c.fill()
+    c.fillStyle='#ffd061'
+    c.beginPath();c.ellipse(leaf,-2,11,4,sign*.54,0,7);c.fill()
+    const edge=sign*223
+    c.strokeStyle='#fff9e0';c.lineWidth=7
+    c.beginPath();c.moveTo(edge,0);c.lineTo(edge*.91,-33);c.stroke()
+    if(marker%3)continue
+    const x=sign*724
+    c.fillStyle='#66421b61';c.fillRect(x-14,-2,38,6)
+    c.fillStyle='#895228';c.fillRect(x-10,-86,20,86)
+    c.fillStyle='#fff6db';c.fillRect(x-8,-84,15,77)
+    c.fillStyle='#d65729';c.fillRect(x-8,-73,15,23)
+   }
   }
-  project(player,travelled,steer)
+  c.resetTransform()
+ }
+ function bike(dt){
+  travelled+=dt*(clock<slow?.42:1)/(2.05-.43*clock/roundSeconds)
+  steer+=clamp(lane-steer,-dt*5,dt*5)
+  roadside()
+  pos('player',50+(steer-1)*36,91+.35*Math.sin(travelled*32))
+  player.style.transform='rotate('+((lane-steer)*-12)+'deg)'
   player.style.zIndex=110
-  pose('player','sport',Math.floor(travelled*9)%2)
+  pose('player','sport',Math.floor(travelled*10)%2)
   for(const obj of road){
    const gap=obj.distance-travelled
-   obj.el.hidden=gap>3.1||gap<-.36||!!obj.picked
+   obj.el.hidden=gap>1.56||gap<-.085||!!obj.picked
    if(obj.el.hidden)continue
-   project(obj.el,obj.distance,obj.track)
-   obj.el.style.opacity=Math.min(clamp((3.1-gap)*2,0,1),clamp((gap+.36)*3,0,1))
-   if(!obj.passed&&gap<.13){
+   const z=depth(gap)
+   obj.el.style.left=(50+(obj.track-1)*36*z)+'%'
+   obj.el.style.top=(29.5+61.5*z)+'%'
+   obj.el.style.scale=z
+   obj.el.style.zIndex=String(100-Math.floor(gap*10))
+   obj.el.style.opacity=clamp((1.56-gap)*3,0,1)
+   if(!obj.passed&&gap<.075){
     obj.passed=true
     if(Math.abs(steer-obj.track)>.45){if(obj.star)combo=0;continue}
     if(obj.star){obj.picked=true;good(player)}
@@ -687,6 +754,9 @@ function train(i,preview=false,repeat=false){
    if(preview){
     if(phase>.57&&!called){called=true;input(required)}
     showKey(move)
+    const finger=$('touchCue')
+    finger.hidden=phase<.41||phase>.83
+    pos('touchCue',66,50+(kind===1?1:-1)*clamp((phase-.48)*130,0,23))
    }
    if(!preview&&phase>.49&&!called&&(idx<2||combo===0)){called=true;hint.textContent=kind===1?'↓ 蹲下！':'↑ 跳過去！';document.querySelector('footer [data-id="'+required+'"]').classList.add('lit');tone(410)}
    if(phase>.69&&phase<.85&&move===required&&!hit){good();hit=true}
@@ -713,7 +783,10 @@ function train(i,preview=false,repeat=false){
      const key=target<lane?'l':'r'
      input(key);showKey(key)
     }
-    if(travelled-row>.72)showKey('')
+    const finger=$('touchCue'),t=travelled-row
+    finger.hidden=t<.08||t>.58
+    pos('touchCue',50+(row%4===0||row%4===3?-1:1)*clamp((t-.1)*90,0,28),57)
+    if(t>.58)showKey('')
    }
    if(i===3){
     held=(idx%2===0)===(phase<.69)

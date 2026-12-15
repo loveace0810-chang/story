@@ -44,7 +44,7 @@ dialog button{margin:5px;font-size:17px}
 @media(max-width:620px){header{font-size:14px;gap:4px}header button,a{padding:10px 7px}#world{height:61svh}#bg.art{background-size:contain;background-color:#f9deb4}#hud{font-size:14px}.prop{font-size:1.55em}footer{flex-wrap:wrap}footer button{padding:12px;min-width:84px}}
 @media(max-height:510px){body{display:block;font-size:14px}header,footer{min-height:40px}#world{height:calc(100svh - 124px);min-height:185px}button,a{padding:6px 10px}#hint{padding:4px;min-height:23px}.prop{font-size:20px;min-width:32px;min-height:32px}.prop small{font-size:11px}#hud{font-size:13px}}
 
-@font-face{font-family:round;src:url(ali-reading.woff);unicode-range:U+3400-9FFF}
+@font-face{font-family:round;src:url(ali-reading.woff?v=7);unicode-range:U+3400-9FFF}
 #ring{position:absolute;left:50%;top:76%;translate:-50% -50%;width:22%;height:9%;border:5px solid white;border-radius:50%;transition:.15s}#ring.ready{scale:1.45;background:#66dd73;box-shadow:0 0 20px green}.lit{outline:5px solid #22aa55;scale:1.08}header b{font-weight:400}#player.run{transition:top .17s}#stage .at:not(button){pointer-events:none}
 .sprite{background:url(friends.webp) 0 0/300% 200% no-repeat;height:1em}
 .s1{background-position:50% 0}.s2{background-position:100% 0}.s3{background-position:0 100%}.s4{background-position:50% 100%}.s5{background-position:100% 100%}
@@ -215,3 +215,20 @@ dialog button,.go,footer button,h2{font-weight:400}
 .preview~#hud:has(button){display:flex;align-items:center;gap:.6em;padding:.34em .7em}
 .preview~#hud button{opacity:1;font-size:inherit;line-height:1.1;padding:.4em .72em;box-shadow:none;transition:background .12s,transform .12s}
 .preview~#hud button.pressed{background:#ffda59;box-shadow:0 0 0 3px ivory;transform:scale(.94)}
+#bg.trail canvas{width:100%;height:100%}
+body{padding:env(safe-area-inset-top) max(env(safe-area-inset-left),env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom));overscroll-behavior:none}
+footer:empty{display:none}
+footer:not(:empty){margin-top:8px;gap:clamp(12px,5vw,50px)}
+footer button{min-height:46px;min-width:clamp(90px,26vw,206px)}
+#hint{padding-top:8px}
+@media(max-height:510px) and (orientation:landscape){
+ body{padding-bottom:max(16px,env(safe-area-inset-bottom))}
+ #world{height:calc(100svh - 148px);min-height:0}
+ #world[data-scene=room],#world[data-scene=story]{width:min(100%,calc(150svh - 222px))}
+ #hint{font-size:14px}
+ footer button{min-height:44px}
+}
+@media(min-height:511px) and (max-height:810px){
+ #world{max-height:calc(100svh - 210px)}
+ #world[data-scene=room],#world[data-scene=story]{width:min(100%,calc(150svh - 315px))}
+}
