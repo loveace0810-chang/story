@@ -628,7 +628,9 @@ function train(i,preview=false,repeat=false){
   // Change speed only between rotations so the green window always lasts 660 ms.
   if(phase===0)period=rotationPeriod()
   phase+=dt/period
-  const open=phase>.65-.66/period&&phase<.65
+  // Never invite a jump whose scoring pass would occur after the final bell.
+  const canFinish=preview||clock+(.65-phase)*period<roundSeconds-.02
+  const open=canFinish&&phase>.65-.66/period&&phase<.65
   const ring=$('ring')
   ring.classList.toggle('ready',open)
   if(open&&!called){called=true;if(!preview)hint.textContent='現在起跳！';tone(460)}
