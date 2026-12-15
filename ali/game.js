@@ -133,6 +133,7 @@ function medal(n){
 function reset(name,title,back,html,msg,controls,fn,preview=false){
  stopVoice();$('world').dataset.scene=name;scene=name;clock=notice=beatTime=0;held=false;gesture=null;tick=null;action=fn
  window.speechSynthesis?.cancel()
+ hud.classList.remove('urgent')
  $('title').textContent=title;hud.textContent=$('toast').textContent=''
  bg.replaceChildren();bg.style.cssText='';bg.className=back
  if(back==='park')bg.dataset.season=(name==='result'?lastSeason:round)%4
@@ -179,6 +180,12 @@ document.onclick=e=>{
  if(id.startsWith('badge')){const txt=medals[+id.slice(5)][2];$('condition').textContent=txt;say(txt);return}
  if(!paused&&!waiting)action?.(id,e)
 }
+// Safari can show its selection menu during a sustained dive.
+for(const type of ['selectstart','contextmenu','touchstart']){
+ stage.addEventListener(type,e=>{
+  if(scene==='swim'&&e.cancelable)e.preventDefault()
+ },{passive:false})
+}
 stage.onpointerdown=e=>{
  if(paused||waiting||!e.isPrimary||e.button!==0)return
  if(scene==='race')action('l')
@@ -187,7 +194,7 @@ stage.onpointerdown=e=>{
  if(['bike','hurdle','swim'].includes(scene)){
   stage.setPointerCapture(e.pointerId)
   gesture={id:e.pointerId,x:e.clientX,y:e.clientY}
-  if(scene==='swim')held=true
+  if(scene==='swim'){e.preventDefault();held=true}
  }
 }
 function swipe(e,released){
@@ -294,6 +301,27 @@ function bedroom(end){
    const el=stage.querySelector('.'+cls)
    el.disabled=true;el.classList.add('gone')
  }
+ if(!end){
+  const play=action
+  const instructions=hint.textContent
+  hint.textContent=''
+  $('title').textContent='阿力的運動冒險'
+  for(const item of stage.querySelectorAll('.thing'))item.disabled=true
+  stage.insertAdjacentHTML('beforeend',
+   '<div id="morning"><div><strong>天亮了！</strong><p>阿力還在睡覺，快叫他起床！</p>'+btn('begin','開始遊戲','go')+'</div></div>')
+  action=id=>{
+   if(id!=='begin')return
+   $('morning').remove()
+   for(const item of stage.querySelectorAll('.thing'))item.disabled=false
+   $('title').textContent='阿力，起床囉'
+   hint.textContent=instructions
+   action=play
+   clock=0
+   tone(440,.42,.06,880)
+   bg.animate([{filter:'brightness(.6)'},{filter:'brightness(.84)'}],650)
+   stage.querySelector('.alarm').classList.add('guide')
+  }
+ }
  if(end)stage.querySelector('.quilt').disabled=true
  tick=()=>{
   if(end){
@@ -303,6 +331,7 @@ function bedroom(end){
    }
    return
   }
+  if($('morning'))return
   hud.textContent=awake?'早安，阿力！':'起床 '+seen.size+' / 4'
   if(!awake&&seen.size<3&&clock>=snore){snore=clock+2.6;tone(88,.94,.05,160)}
   if(returnAt&&clock>=returnAt){
@@ -370,7 +399,7 @@ function race(final){
  reset('race',final?'決賽':'第一次賽跑','stadium','<div id="finish"></div><b id="countdown"></b>'+
  [0,1,2].map(()=>cell('kids',1)).concat(cell('stride',1)).map((c,i)=>at(11,[50,62,74,88][i],c,'r'+i,2.15,'racer')).join('')+
  at(8,92,'','dust',.8),final?'練習有成果！這次只要 '+steps+' 步！':'連點畫面或按鈕就能跑！',
- btn('l','快跑！')+btn('r','快跑！'),id=>{
+ btn('l','左腳')+btn('r','右腳'),id=>{
   if(done||clock<3||!['l','r'].includes(id))return
   lastStep=clock;count++
   energy=Math.max(0,energy-(final?1:5))
@@ -460,19 +489,22 @@ function result(i,score,best){
  records.set(i,high)
  round=records.size
  const done=round===5
- const stars=Array.from({length:rating(i,score)},(_,k)=>'<i style="animation-delay:'+k*.21+'s">'+cell('kit',2)+'</i>').join('')
- const message=done?'五項都完成了！':score===0?'試過了！':score>prior?'新紀錄！':'練習完成！'
+ const level=rating(i,score)
+ const stars=Array.from({length:3},(_,k)=>'<i class="'+(k<level?'earned':'empty')+'" style="animation-delay:'+k*.21+'s">'+cell('kit',2)+'</i>').join('')
+ const message=done?'五項都完成了！':sports[i]+'完成！'
  reset('result',message,'park',at(50,58,cell(done?'sport':'stride',done?5:4),'champ',5)+at(50,29,stars,'star',1.25),
  sports[i]+' '+score+' 分　最高 '+high+' 分　連擊 '+best,
  done?btn('year','一年過去了 ›'):btn('repeat','再玩一次')+btn('park','回公園'),id=>done?story(4):id==='repeat'?demo(i):park())
- hud.textContent=done?'決賽只要 '+finalSteps()+' 步！':'完成運動　'+round+' / 5'
+ $('star').setAttribute('aria-label',level+' 顆星')
+ hud.textContent='完成運動　'+round+' / 5'
+ if(done)hint.textContent+='　決賽 '+finalSteps()+' 步'
  if(done){confetti();medal(7);voice('done')}
  tone(750,.5)
 }
 
 function train(i,preview=false,repeat=false){
  if(!preview)lastSeason=round
- let score=0,best=0,combo=0,swimStars=0
+ let score=0,best=0,combo=0,swimStars=0,lastWarning=0
  const good=(target=player)=>{
   if(preview){tone(690,.18,.09,1200);return}
   const point=document.createElement('b')
@@ -794,7 +826,16 @@ function train(i,preview=false,repeat=false){
    }
   }else{
    if(clock>=roundSeconds)return result(i,score,best)
-   hud.textContent=Math.ceil(roundSeconds-clock)+' 秒　★ '+score+'　連擊 '+combo
+   const seconds=Math.ceil(roundSeconds-clock)
+   if(seconds<=3&&seconds!==lastWarning){
+    lastWarning=seconds
+    hud.classList.add('urgent')
+    hud.textContent='剩下 '+seconds+' 秒！'
+    hud.animate([{scale:'1.24'},{scale:'1'}],{duration:330,easing:'ease-out'})
+    tone(940-seconds*100,.26,.085,940-seconds*100)
+   }else if(seconds>3){
+    hud.textContent=seconds+' 秒　'+score+' 分　連擊 '+combo
+   }
   }
   if(i===0)return rope(dt)
   if(i===1)return soccer()
