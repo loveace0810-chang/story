@@ -226,6 +226,11 @@ dialog button,.go,footer button,h2{font-weight:400}
 #touchCue.down{scale:.82}
 #touchCue.down:before{content:"";position:absolute;left:30%;top:10%;translate:-50% -50%;width:86%;aspect-ratio:1;border-radius:50%;border:3px solid white;background:#10a888aa;animation:touchPulse .85s infinite}
 @keyframes touchPulse{to{scale:1.45;opacity:.3}}
+[data-scene=race] #touchCue{left:76%;top:52%;width:16cqmin;animation:tapRace .5s infinite ease-in-out}
+[data-scene=race] #touchCue.down:before{animation-duration:.5s}
+[data-scene=race]:has(#touchCue) #hud{background:#145d54;color:white;font-size:clamp(15px,5.5cqmin,28px)}
+@keyframes tapRace{0%,100%{scale:1.05;transform:translateY(-12%)}40%{scale:.83;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){[data-scene=race] #touchCue,[data-scene=race] #touchCue.down:before{animation:none}}
 .preview~#hud{background:#145d54;color:white;z-index:6}
 .preview #net:disabled{opacity:1}
 .preview~#toast{top:72%}

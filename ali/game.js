@@ -392,13 +392,14 @@ function confetti(){
   stage.append(s)
  }
 }
+const tapHand='<svg viewBox="0 0 48 56" aria-hidden="true"><path d="M16 32V8a4 4 0 0 1 8 0v15c1-5 8-5 8 0 2-4 7-2 7 2 4-2 7 1 7 5v7q-1 8-7 15H19L4 32c-3-6 3-10 7-5Z" fill="#fff9e6" stroke="#155a55" stroke-width="3" stroke-linejoin="round"/></svg>'
 function race(final){
  const steps=final?finalSteps():24
  let count=0,lastStep=-1,done=0,go=4,distance=0,energy=100
  const runners=[0,0,0]
- reset('race',final?'決賽':'第一次賽跑','stadium','<div id="finish"></div><b id="countdown"></b>'+
+ reset('race',final?'決賽':'第一次賽跑','stadium','<div id="finish"></div><b id="countdown"></b><div id="touchCue" class="down">'+tapHand+'</div>'+
  [0,1,2].map(()=>cell('kids',1)).concat(cell('stride',1)).map((c,i)=>at(11,[50,62,74,88][i],c,'r'+i,2.15,'racer')).join('')+
- at(8,92,'','dust',.8),final?'練習有成果！這次只要 '+steps+' 步！':'連點畫面或按鈕就能跑！',
+ at(8,92,'','dust',.8),final?'練習有成果！這次只要 '+steps+' 步！':'聽到砰再出發！',
  btn('l','左腳')+btn('r','右腳'),id=>{
   if(done||clock<3||!['l','r'].includes(id))return
   lastStep=clock;count++
@@ -416,13 +417,14 @@ function race(final){
    pos('dust',47-42*unit)
    if(go!==Math.ceil(3-clock)){
     go=Math.ceil(3-clock);tone(400,.18,.08,400)
+    hud.textContent='連點畫面就能跑！'
     $('countdown').textContent=go
     $('countdown').animate([{scale:1.35,opacity:0},{scale:.93,opacity:1,offset:.24},{scale:1}],430)
    }
    pose('r3','stride',final?walk(clock):3)
    return
   }
-  if(go){go=0;startPop();$('countdown').textContent='砰！';$('countdown').className='bang';hint.textContent='連點畫面或按鈕，快跑！'}
+  if(go){go=0;$('touchCue').remove();startPop();$('countdown').textContent='砰！';$('countdown').className='bang';hint.textContent='連點畫面或按鈕，快跑！'}
   if(!done&&clock-lastStep>.8)energy=Math.min(100,energy+dt*(final?5:2))
   const elapsed=done?clock-done:0
   const progress=count/steps
@@ -547,7 +549,7 @@ function train(i,preview=false,repeat=false){
   }
   if(i===1)$('net').disabled=true
   if(i!==0&&!repeat)say(rules[i])
-  stage.insertAdjacentHTML('beforeend','<div id="touchCue" hidden><svg viewBox="0 0 48 56" aria-hidden="true"><path d="M16 32V8a4 4 0 0 1 8 0v15c1-5 8-5 8 0 2-4 7-2 7 2 4-2 7 1 7 5v7q-1 8-7 15H19L4 32c-3-6 3-10 7-5Z" fill="#fff9e6" stroke="#155a55" stroke-width="3" stroke-linejoin="round"/></svg></div>')
+  stage.insertAdjacentHTML('beforeend','<div id="touchCue" hidden>'+tapHand+'</div>')
  }
  function showKey(key){
   for(const button of hud.querySelectorAll('button')){
