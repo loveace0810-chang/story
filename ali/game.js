@@ -410,7 +410,10 @@ function race(final){
   if(count===steps){done=clock;$('controls').replaceChildren()}
  })
  tick=dt=>{
+  const unit=Math.min(1,Math.min(innerWidth,innerHeight)/stage.clientWidth)
   if(clock<3){
+   for(let i=0;i<4;i++)pos('r'+i,47-36*unit)
+   pos('dust',47-42*unit)
    if(go!==Math.ceil(3-clock)){
     go=Math.ceil(3-clock);tone(400,.18,.08,400)
     $('countdown').textContent=go
@@ -429,11 +432,11 @@ function race(final){
   distance=Math.min(target,distance+dt*2, distance+(target-distance)*Math.min(1,dt*12))
   if(done&&distance<.997)done=clock
   const camera=.64*distance
-  const x=d=>11+196*(d-camera)
-  bg.style.backgroundPositionX=(-camera*196)+'cqw'
+  const x=d=>47+(-36+196*(d-camera))*unit
+  bg.style.backgroundPositionX=(-camera*196*unit)+'cqw'
   pos('finish',x(1))
   const player=x(distance)
-  pos('r3',player);pos('dust',player-6)
+  pos('r3',player);pos('dust',player-6*unit)
   runners.forEach((d,i)=>{
    const pace=(clock-3)/(6.4+i*.55)
    const targetRival=final
@@ -450,7 +453,7 @@ function race(final){
   hud.textContent='體力 '+Math.floor(energy)+'　'+count+' / '+steps+' 步　第 '+(done?(final?1:4):rank)+' 名'
   if(!done||elapsed<.32)return
   const finishX=x(1)
-  pos('r3',finishX+Math.min(6,(elapsed-.32)*10))
+  pos('r3',finishX+Math.min(6,(elapsed-.32)*10)*unit)
   if(!stage.classList.contains('arrived')){
    stage.classList.add('arrived')
    warm(final?'12':'05')
@@ -530,7 +533,8 @@ function train(i,preview=false,repeat=false){
  const controls=[btn('jump','↑ 跳！'),'',btn('l','← 左')+btn('r','右 →'),'',btn('jump','↑ 跳')+btn('duck','↓ 蹲')]
  const name=['rope','soccer','bike','swim','hurdle'][i]
  const footer=preview?btn('go','開始 '+roundSeconds+' 秒')+btn('park','回公園'):controls[i]
- reset(name,sports[i],['park','park','trail','swim','hurdle'][i],views[i],rules[i],footer,()=>{},preview)
+ const view=i===0?'<div id="ropeCourt">'+views[i]+'</div>':views[i]
+ reset(name,sports[i],['park','park','trail','swim','hurdle'][i],view,rules[i],footer,()=>{},preview)
  if(preview){
   stage.classList.add('preview')
   if(i===2||i===4){
@@ -607,12 +611,22 @@ function train(i,preview=false,repeat=false){
    shot={post:x<.07||x>.93,t:clock,x:50+(x-.5)*100*rect.width/stage.clientWidth,y:100*(rect.top-stage.getBoundingClientRect().top+rect.height*h)/stage.clientHeight,from:keeper,resolved:false}
    pose('player','sport',2);tone(160)
   }
-  if(i===2&&['l','r'].includes(id)){lane=clamp(lane+(id==='l'?-1:1),0,2);tone(300)}
+  if(i===2&&['l','r'].includes(id)){
+   const next=clamp(lane+(id==='l'?-1:1),0,2)
+   if(next===lane)return
+   fromLane=steer
+   lane=next
+   turnTime=0
+   tone(300)
+  }
   if(i===4&&['jump','duck'].includes(id)&&clock>=recover){move=id;until=clock+.85;tone(340)}
  }
+ let period=2.5
+ const rotationPeriod=()=>[2.5,2,1.65][Math.floor((clock+.00001)/5)] + Math.min(.6,miss*.25)
  function rope(dt){
   if(clock<recover)return
-  const period=[2.5,2,1.65][Math.floor(clock/5)]+Math.min(.6,miss*.25)
+  // Change speed only between rotations so the green window always lasts 660 ms.
+  if(phase===0)period=rotationPeriod()
   phase+=dt/period
   const open=phase>.65-.66/period&&phase<.65
   const ring=$('ring')
@@ -643,7 +657,12 @@ function train(i,preview=false,repeat=false){
     player.animate([{rotate:'-14deg'},{rotate:'0deg'}],500)
    }
   }
-  if(phase>=1){phase-=1;called=hit=false;if(!preview)hint.textContent='準備好囉！'}
+  if(phase>=1){
+   const extra=(phase-1)*period
+   period=rotationPeriod()
+   phase=extra/period;called=hit=false
+   if(!preview)hint.textContent='準備好囉！'
+  }
  }
  function soccer(){
   const bear=$('bear'),ball=$('ball')
@@ -675,10 +694,10 @@ function train(i,preview=false,repeat=false){
   }
   if(t>.63){shot=null;bear.style.rotate='';pos('bear',50,39);pos('ball',45,81);ball.style.scale=1}
  }
- // World distance is measured in rows. The rider advances through two rows
- // before the trailing camera catches up. Only the camera moves the scenery.
+ // World distance is measured in rows, with the camera following the rider.
  const road=[]
- let travelled=0,steer=1,trackLayer
+ let travelled=0,steer=1,trackLayer,fromLane=1,turnTime=0
+ let roadWidth=0,laneStep=0
  if(i===2){
   trackLayer=document.createElement('canvas')
   trackLayer.width=960;trackLayer.height=600
@@ -725,10 +744,21 @@ function train(i,preview=false,repeat=false){
  }
  function bike(dt){
   travelled+=dt*(clock<slow?.42:1)/(2.05-.43*clock/roundSeconds)
-  steer+=clamp(lane-steer,-dt*5,dt*5)
+  // Keep the painted lane lines, canvas and hit targets in the same perspective.
+  if(roadWidth!==stage.clientWidth){
+   roadWidth=stage.clientWidth
+   const short=Math.min(innerWidth,innerHeight)
+   const zoom=clamp(roadWidth/short*1.12,1.28,2.5)
+   bg.style.backgroundSize='100% '+zoom*100+'%'
+   trackLayer.style.transform='scaleX('+1/zoom+')'
+   laneStep=36/zoom
+  }
+  turnTime+=dt
+  const t=Math.min(1,turnTime/(.38*Math.max(1,Math.abs(lane-fromLane))))
+  steer=fromLane+(lane-fromLane)*t*t*(3-2*t)
   roadside()
-  pos('player',50+(steer-1)*36,91+.35*Math.sin(travelled*32))
-  player.style.transform='rotate('+((lane-steer)*-12)+'deg)'
+  pos('player',50+(steer-1)*laneStep,94+.35*Math.sin(travelled*32))
+  player.style.transform='rotate('+(Math.sin(t*Math.PI)*Math.sign(lane-fromLane)*-9)+'deg)'
   player.style.zIndex=110
   pose('player','sport',Math.floor(travelled*10)%2)
   for(const obj of road){
@@ -736,9 +766,9 @@ function train(i,preview=false,repeat=false){
    obj.el.hidden=gap>1.56||gap<-.085||!!obj.picked
    if(obj.el.hidden)continue
    const z=depth(gap)
-   obj.el.style.left=(50+(obj.track-1)*36*z)+'%'
+   obj.el.style.left=(50+(obj.track-1)*laneStep*z)+'%'
    obj.el.style.top=(29.5+61.5*z)+'%'
-   obj.el.style.scale=z
+   obj.el.style.scale=Math.pow(z,.8)
    obj.el.style.zIndex=String(100-Math.floor(gap*10))
    obj.el.style.opacity=clamp((1.56-gap)*3,0,1)
    if(!obj.passed&&gap<.075){
@@ -757,20 +787,30 @@ function train(i,preview=false,repeat=false){
   const duration=swim?1.8-.45*clock/roundSeconds:2.48-.65*clock/roundSeconds
   phase+=dt/duration
   const travel=idx+phase
-  const x=10+74*clock/roundSeconds
-  // Project both the travelling character and fixed course markers through the same camera.
-  const camera=travel*60-x
+  // Use the short viewport dimension for course distances in either orientation.
+  const short=Math.min(innerWidth,innerHeight)
+  const unit=Math.min(1,short/stage.clientWidth)
+  const stride=60*unit
+  const x=47+(74*clock/roundSeconds-37)*unit
+  const camera=travel*stride-x
+  const depthScale=Math.min(1,short*.71/stage.clientHeight)
+  const waterY=value=>50+(value-50)*depthScale
   for(let k=0;k<course.length;k++){
-   const projected=(k+.76)*60-camera
+   const projected=(k+.76)*stride-camera
    const marker=course[k]
    marker.item.style.left=projected+'%'
    if(!swim)marker.item.classList.toggle('behind',projected<x-2)
-   if(marker.foam)marker.foam.style.left=(projected-11)+'%'
+   if(marker.foam){
+    const level=targets[k%targets.length]
+    marker.item.style.top=waterY(level)+'%'
+    marker.foam.style.top=waterY(100-level)+'%'
+    marker.foam.style.left=(projected-.18*stride)+'%'
+   }
   }
   bg.style.transform='translateX('+(-camera)+'cqw)'
   if(swim){
    y=clamp(y+(held?1:-1)*dt*45,14,85)
-   pos('player',x,y)
+   pos('player',x,waterY(y))
    pose('player','sport',3+Math.floor(clock*4)%2)
    const target=targets[idx%6]
    if(!course[idx])return

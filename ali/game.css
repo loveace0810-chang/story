@@ -59,7 +59,7 @@ dialog button,.go,footer button,h2{font-weight:400}
 #bg.room{background:url(room.webp) center/100% 100%;filter:brightness(.84);transition:filter 1s}
 #bg.sunny{filter:brightness(1.05)}
 #bg.stadium{background:url(stadium.webp) repeat-x 0 0/auto 100%}
-#bg.trail{background:url(trail.webp) center/100% 100%}
+#bg.trail{background:url(trail.webp) 50% 29.5%/100% 128% no-repeat}
 #bg.hurdle,#bg.swim{background:url(fields.webp) 0 0/auto 202% repeat-x}
 #bg.swim{background-position-y:100%}
 #stage .sprite{pointer-events:none}
@@ -102,14 +102,15 @@ dialog button,.go,footer button,h2{font-weight:400}
 .arrived #r3{animation:bob .52s 3}
 .paper{position:absolute;top:-5%;width:9px;height:16px;pointer-events:none;animation:fall 1.55s ease-in forwards;z-index:3}
 @keyframes fall{to{top:110%;rotate:660deg;translate:56px 0}}
+#ropeCourt{position:absolute;left:50%;top:50%;translate:-50% -50%;width:min(100cqw,124cqh);height:min(100cqh,100cqw);container-type:size}
+#ropeCourt #ring{width:25cqmin;height:auto;aspect-ratio:2.25;border-width:clamp(3px,1.15cqmin,6px)}
 [data-scene=rope] #player,#sq,#bun{font-size:min(28cqh,27cqw)!important}
 [data-scene=rope] svg{pointer-events:none}
-#net{position:absolute;width:clamp(37%,68cqh,65%);height:29%;left:50%;translate:-50% 0;top:20%;box-shadow:none;border:none;border-radius:0;background:transparent;padding:0;cursor:crosshair}
+#net{position:absolute;width:min(72cqh,65cqw);aspect-ratio:2.5;height:auto;left:50%;translate:-50% 0;top:20%;box-shadow:none;border:none;border-radius:0;background:transparent;padding:0;cursor:crosshair}
 #net span{position:absolute;left:-9%;top:-56%;width:118%;height:181%}
 #bear{font-size:min(22cqh,21cqw)!important}
 #ball{font-size:min(16cqh,16cqw)!important}
 [data-scene=soccer] #player{font-size:min(33cqh,29cqw)!important}
-[data-scene=bike] #player{font-size:min(39cqh,39cqw)!important;transition:left .16s}
 #item,#rock{font-size:min(17cqh,17cqw)!important}
 [data-scene=swim] #player{font-size:min(28cqh,24cqw)!important}
 [data-scene=hurdle] #player{font-size:min(24cqh,23cqw)!important}
@@ -121,7 +122,7 @@ dialog button,.go,footer button,h2{font-weight:400}
  #world[data-scene=room] #hud{left:70%;top:2%;font-size:12px}
  .alarm{width:18%;left:54%;top:19%}
  #world[data-scene=stadium],#world[data-scene=race],#world[data-scene=soccer],#world[data-scene=rope],#world[data-scene=hurdle]{height:min(48svh,105vw)}
- #world[data-scene=soccer] #net{width:64%;height:24%;top:22%}
+ #world[data-scene=soccer] #net{top:22%}
  #hint{min-height:3.4em}
 }
 #world,#world *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
@@ -205,8 +206,8 @@ dialog button,.go,footer button,h2{font-weight:400}
 .marker.high b{background:#164689}
 .marker.high .extra{scale:1.44}
 [data-scene=bike] #player,.ground{translate:-50% -100%;transform-origin:50% 100%;transition:none!important}
-[data-scene=bike] #player{font-size:min(31cqh,34cqw)!important}
-.ground{font-size:min(18cqh,19cqw)!important}
+[data-scene=bike] #player{font-size:min(46cqh,44cqw)!important}
+.ground{font-size:min(29cqh,26cqw)!important}
 .ground[hidden]{display:none}
 .ground .sprite{filter:drop-shadow(0 2px 1px #62381580) drop-shadow(0 0 2px white)}
 .ground:after,[data-scene=bike] #player:after{content:"";width:80%;height:12%;bottom:6%;position:absolute;border-radius:50%;background:#6c372c70;filter:blur(2px);z-index:-1}
@@ -240,6 +241,7 @@ footer button{min-height:46px;min-width:clamp(90px,26vw,206px)}
 @media(max-height:510px) and (orientation:landscape){
  body{padding-bottom:max(16px,env(safe-area-inset-bottom))}
  #world{height:calc(100svh - 148px);min-height:0}
+ #world[data-scene=swim]:not(:has(.preview)){height:calc(100svh - 100px)}
  #world[data-scene=room],#world[data-scene=story]{width:min(100%,calc(150svh - 222px))}
  #hint{font-size:14px}
  footer button{min-height:44px}
