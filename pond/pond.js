@@ -37,7 +37,10 @@ function say(key){
  voice.src=clipPath(key);voice.play().catch(()=>{})
 }
 let spoken=''
-function tell(key){spoken=key;msg.textContent=lines[key]||key;say(key);idle=age+8}
+function tell(key,play=true){
+ spoken=key;msg.textContent=lines[key]||key;idle=age+8
+ if(play)say(key)
+}
 function toast(text){
  $('toast').textContent=text;notice=age+2
 
@@ -75,7 +78,7 @@ function updateMemory(){
 }
 function clear(){
  document.querySelectorAll('.reward').forEach(el=>el.remove())
- cancel();after=null;choices();layer.replaceChildren();layer.hidden=true
+ cancel();after=null;choices();layer.classList.remove('success');layer.replaceChildren();layer.hidden=true
  $('map').hidden=true;$('advance').hidden=true;$('memory').disabled=false
  updateMemory()
  $('memory').onclick=memory
@@ -152,7 +155,12 @@ function petals(x,y,n=6){
 const hand='<svg viewBox="0 0 48 56"><path d="M16 32V8a4 4 0 0 1 8 0v15c1-5 8-5 8 0 2-4 7-2 7 2 4-2 7 1 7 5v7q-1 8-7 15H19L4 32c-3-6 3-10 7-5Z" fill="#fff9e6" stroke="#155a55" stroke-width="3"/></svg>'
 function guide(id,key){
  if(staging)return
- focusId=id;tell(key)
+ focusId=id
+ // A refreshed scene can change the target without changing the instruction.
+ const prompt='guide:'+key
+ const play=key!=='swim'&&!shown.has(prompt)
+ tell(key,play)
+ if(play)shown.add(prompt)
  if(id!=='mom'&&id!=='family'&&id!=='gate'&&id!=='homeGate')return
  showHand(id)
 }

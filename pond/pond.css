@@ -1,4 +1,4 @@
-@font-face{font-family:pond;src:url(pond.woff);unicode-range:U+3400-9FFF;font-display:swap}
+@font-face{font-family:pond;src:url(pond.woff?v=10);unicode-range:U+3400-9FFF;font-display:swap}
 *{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 body{margin:0;text-align:center;color:#164953;background:radial-gradient(ellipse at top,#fffbea,#d9eee3);font:clamp(16px,2.4vmin,22px)/1.45 pond,sans-serif;overscroll-behavior:none}
 main{margin:auto;padding:max(5px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right),env(safe-area-inset-left)) max(14px,env(safe-area-inset-bottom));height:100dvh;max-width:1380px;display:grid;grid-template-rows:auto minmax(0,1fr) 3.1em 52px;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -211,8 +211,10 @@ img{display:block;width:100%;pointer-events:none}
 #pond[data-zone="0"] .surface{max-width:24cqh}
 
 #pond .leaf img,#pond #frog img{transform:scaleY(.62)}
-#pond .leaf:before{content:"";position:absolute;top:60%;height:67cqh;width:4px;rotate:-8deg;transform-origin:top;background:linear-gradient(#69962a,#0f746400);z-index:-1;pointer-events:none}
+/* Keep the stem independent of the animated guide on ::before. */
+#pond .leaf::after{content:"";position:absolute;top:60%;height:67cqh;width:4px;rotate:-8deg;transform-origin:top;background:linear-gradient(#69962a,#0f746400);z-index:-1;pointer-events:none}
 #pond .leaf{z-index:0}
+#pond .leaf.guide::before{inset:17% 0}
 #pond #frog{top:29%!important}
 #pond #frog img[src="frog.webp"]{transform:translateY(-48%)}
 #board #ink{opacity:.88;mix-blend-mode:multiply}
@@ -271,3 +273,18 @@ img{display:block;width:100%;pointer-events:none}
 .pan-bank #place{display:none}
 
 #pond :is([id^=trail],#family,[id^=sib]){z-index:3}
+
+#layer.success h2{background:#126d68;color:white;border-radius:2em;padding:0 .85em}
+#layer.success h2:before{content:'';display:inline-block;width:.62em;height:.31em;border:solid #ffdf77;border-width:0 0 .13em .13em;transform:translateY(-.2em) rotate(-45deg);margin-right:.48em}
+#layer.success{background:radial-gradient(ellipse,#fffef4,#d3f4e9)}
+#board.swimming .tail{animation:wag .16s ease-in-out infinite alternate}
+#board .gleam,#board .wakeBubble{position:absolute;pointer-events:none;border-radius:50%;aspect-ratio:1}
+#board .gleam{width:19%;translate:-50% -50%;border:3px solid #ffcf56;box-shadow:0 0 0 3px #fff9,0 0 16px #ffe490,inset 0 0 12px #ffe490}
+#board .wakeBubble{width:3%;border:1px solid #fff;background:radial-gradient(circle at 35% 25%,white 12%,#82dccc55 20%,#4aafa97a 80%);box-shadow:0 1px 2px #12727555}
+#layer.success:has(.swimming){isolation:isolate;overflow:hidden}
+#layer.success:has(.swimming)::before{content:"";position:absolute;inset:-70% 0 0;z-index:-1;background:linear-gradient(#e4fffc55,#dbf7e422),url(pond3.webp) center bottom/cover no-repeat}
+@media(prefers-reduced-motion:no-preference){
+ #layer.success:has(.swimming)::before{animation:rememberWater .6s ease-out}
+ @keyframes rememberWater{from{opacity:0}}
+}
+#board.swimming>svg{filter:drop-shadow(0 3px 4px #264f4b42)}

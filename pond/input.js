@@ -131,7 +131,10 @@ function move(dt){
   if(Math.hypot(p.x-x,p.y-y)<7)playNote(el,+el.id.slice(4),x,y)
  }
  if(focusId&&age>=idle&&$(focusId)){
-  $(focusId).classList.add('guide');showHand(focusId);say('help');idle=age+13
+  $(focusId).classList.add('guide');showHand(focusId)
+  const reminder='help:'+state+':'+spoken
+  if(!shown.has(reminder)){shown.add(reminder);say('help')}
+  idle=Infinity
  }
 }
 function frame(now){

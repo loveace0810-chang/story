@@ -8,11 +8,12 @@ button,a{font:inherit;border:0;color:inherit;cursor:pointer;display:inline-flex;
 button:active{scale:.97}
 button:disabled{opacity:.25;cursor:default}
 button svg,a svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.home{min-height:100dvh;padding:3vh 0;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(ellipse 76% 21% at 90% 108%,#97c9a9 99%,transparent 100%),radial-gradient(ellipse 90% 25% at 15% 112%,#c8e2b8 99%,transparent 100%),linear-gradient(#fff7e6,#fffdf7 55%,#faf3de)}
+.shelf-surface{width:100%;min-height:100dvh;padding:3vh 0;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}
+.home{background:radial-gradient(ellipse 76% 21% at 90% 108%,#97c9a9 99%,transparent 100%),radial-gradient(ellipse 90% 25% at 15% 112%,#c8e2b8 99%,transparent 100%),linear-gradient(#fff7e6,#fffdf7 55%,#faf3de)}
 .plane{width:min(160px,32vw);margin:0 0 4px}
 h1{font-size:min(7.5vw,6.3vh,58px);font-weight:400;margin:0;white-space:nowrap;letter-spacing:.03em}
 h1 span{color:#ce502e}
-.library{display:flex;gap:min(7vw,110px);padding:clamp(24px,5svh,56px) 0 32px}
+.library{touch-action:pan-y pinch-zoom;position:relative;transition:translate .22s;display:flex;gap:min(7vw,110px);padding:clamp(24px,5svh,56px) 0 32px}
 article{container-type:inline-size;--color:#b94126;--soft:#ffe5d5;width:min(36vw,42svh,370px)}
 article+article{--color:#06675f;--soft:#d6efe8}
 .cover{width:100%;position:relative;border-radius:5px 15px 15px 5px;box-shadow:0 2px #efe5d7,0 4px white,0 6px #d1bfa8,0 17px 26px -8px #563d2447;transition:transform .25s}
@@ -22,17 +23,27 @@ article+article{--color:#06675f;--soft:#d6efe8}
 .actions{display:flex;gap:10px;margin-top:30px}
 .actions button{flex:1;background:var(--color);color:white;font-size:clamp(15px,1.5vw,20px);height:50px;white-space:nowrap}
 .actions button+button{background:var(--soft);color:var(--color)}
-.dots,.exit{display:none}
-@media(max-width:690px) and (orientation:portrait){
-.library{width:100%;overflow:auto;scroll-snap-type:x mandatory;scrollbar-width:none;gap:6vw;--w:min(75vw,42svh);padding:4svh calc((100vw - var(--w))/2) 2px}
-article{flex:none;width:var(--w);scroll-snap-align:center}
-.actions button{font-size:clamp(14px,4.4vw,20px);gap:4px}
+.exit{display:none}
+.library.dragging{cursor:grabbing;transition:none}
 .dots{display:flex}
+@media(orientation:landscape){
+ .library{padding-bottom:16px}
+ .library article{transition:scale .26s}
+ .library article:not(.selected){scale:.94}
+ .library .selected .cover{outline:3px solid var(--color);outline-offset:5px}
+}
+@media(orientation:landscape) and (min-height:541px) and (max-height:700px){.plane{display:none}.library{padding:16px 0}.actions{margin-top:20px}}
+@media(prefers-reduced-motion:reduce){.library,.library article,.cover{transition:none}}
+
+@media(orientation:portrait){
+.library{width:100%;overflow:hidden;gap:6vw;--w:min(75vw,43svh,520px);padding:4svh calc((100vw - var(--w))/2) 2px}
+article{flex:none;width:var(--w);}
+.actions button{font-size:clamp(14px,4.4vw,20px);gap:4px}
+}
 .dots button:after{content:"";width:10px;height:10px;background:#c8c9b9;border-radius:20px;transition:.2s}
 .dots button[aria-pressed=true]:after{background:var(--ink);width:28px}
-}
 @media(max-height:540px) and (orientation:landscape){
-.plane{display:none}.library{padding:12px 0 0}.actions{margin-top:14px}.actions button{height:40px;font-size:13px}.actions svg{display:none}article{width:43svh}
+.shelf-surface{padding:1vh 0 max(18px,env(safe-area-inset-bottom))}.plane{display:none}.library{padding:12px 0 0}.actions{margin-top:14px}.actions button{height:40px;font-size:13px}.actions svg{display:none}article{width:clamp(128px,40svh,36vw)}.actions:has(a)>*{min-width:0}.dots{display:none}
 }
 .reader{height:100vh;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:#faf6ed;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overflow:clip}
 nav,nav div,.progress,.controls{display:flex;align-items:center}

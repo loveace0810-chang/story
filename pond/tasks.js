@@ -122,14 +122,61 @@ function assist(){
 }
 function solved(){
  if(mode!=='work')return
- mode='reveal';cancel();choices();tone(480,1250,.45)
+ mode='reveal';cancel();choices()
+ voice.pause();voice.onended=null;spoken=''
  if(task!=='wag')level++
- $('board').innerHTML=fish(level)
- $('board').animate([{scale:1},{scale:1.035},{scale:1}],620)
- $('choices').replaceChildren();$('meter')?.remove()
  updateMemory()
- if(task==='wag')$('board').animate([{translate:'0%'},{translate:'-17%'}],850)
- wait(.72,()=>{
+ const swimming=task==='wag'
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+ const duration=swimming&&!reduced?2.95:1.55
+ const result={
+  paint:['橘紅色的身體',44,48],belly:['白白的肚子',43,69],tail:['大尾巴',81,49],
+  spot:['背上的黑斑',43,36],line1:['第一根鬍鬚',10,59],line2:['第二根鬍鬚',11,80],
+  wag:['媽媽游起來了！',80,50]
+ }[task]
+ const box=$('board')
+ layer.querySelector('.flash')?.remove()
+ layer.querySelector('h2').textContent=swimming?'回憶完成了！':'完成了！'
+ msg.textContent=swimming?'看，媽媽搖著大尾巴游起來了！':result[0]+'，完成了！'
+ layer.classList.add('success')
+ $('memory').disabled=true
+ // Reserve the controls' space so the drawing stays under the child's finger.
+ $('choices').inert=true
+ $('choices').style.visibility='hidden'
+ if($('meter'))for(const dot of $('meter').children)dot.style.background='#14877a'
+ box.innerHTML=fish(level)
+ const finish={duration:duration*1000,fill:'forwards',easing:'ease-in-out'}
+ const body=box.querySelector('svg')
+ if(!reduced){
+  const ring=document.createElement('span')
+  ring.className='gleam'
+  ring.style.left=result[1]+'%';ring.style.top=result[2]+'%'
+  box.append(ring)
+  ring.animate([{scale:.45,opacity:0},{scale:.85,opacity:1,offset:.32},{scale:1.35,opacity:0}],{duration:860,fill:'forwards'})
+  if(swimming){
+   box.classList.add('swimming')
+   body.animate([
+    {transform:'none'},
+    {transform:'translate(17%,5%) scale(.60) rotate(5deg)',offset:.26},
+    {transform:'translate(-1%,-10%) scale(.57) rotate(3deg)',offset:.57},
+    {transform:'translate(-21%,3%) scale(.54) rotate(-5deg)',offset:.87},
+    {transform:'translate(-22%,1%) scale(.54)'}
+   ],finish)
+   for(let i=0;i<9;i++){
+    const bubble=document.createElement('i')
+    bubble.className='wakeBubble'
+    bubble.style.left=(87-i*4)+'%';bubble.style.top=(48+i%3*6)+'%'
+    box.append(bubble)
+    bubble.animate([{opacity:0,scale:.35},{opacity:.95,offset:.25},{opacity:0,translate:'3cqw -10cqmin',scale:1.4}],{duration:960,delay:560+i*155,fill:'both'})
+   }
+  }else body.animate([{scale:1},{scale:1.035},{scale:1}],650)
+ }
+ tone(523,659,.19)
+ wait(.18,()=>{
+  tone(784,1047,.36)
+  wait(duration-.18,finishStep)
+ })
+ function finishStep(){
   if(task==='paint'){
    collect(9);medal(1);state=4
    swim(1,false,['stone','thanks'])
@@ -144,7 +191,7 @@ function solved(){
    collect(8);state=8
    swim(3,false,['lotus','thanks'])
   }
- })
+ }
 }
 function inspect(type){
  clear();mode='inspect';layer.hidden=false

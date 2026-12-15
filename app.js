@@ -39,25 +39,78 @@ function home(){
  if(audio.hasAttribute('src')){audio.removeAttribute('src');audio.load()}
  book=null
  app.className='home'
- app.innerHTML=`<svg class="plane" viewBox="0 0 220 64" aria-hidden="true"><path d="M2 51C49 64 95 28 68 21S52 71 148 28" fill="none" stroke="#d79458" stroke-dasharray="4 6"/><path fill="#e96a46" d="M139 19L205 4L173 51L160 30Z"/><path fill="#ffb674" d="M160 30L205 4L166 35L159 44Z"/></svg>
+ app.innerHTML=`<div class="shelf-surface"><svg class="plane" viewBox="0 0 220 64" aria-hidden="true"><path d="M2 51C49 64 95 28 68 21S52 71 148 28" fill="none" stroke="#d79458" stroke-dasharray="4 6"/><path fill="#e96a46" d="M139 19L205 4L173 51L160 30Z"/><path fill="#ffb674" d="M160 30L205 4L166 35L159 44Z"/></svg>
  <h1>亦宸的<span>原創故事集</span></h1>
  <div class="library">${books.map((b,i)=>`<article>
- <button class="cover" onclick="openBook(${i})"><img src="${src(b,0)}" alt="${b.title}"></button>
+ <button class="cover" onclick="openBook(${i})"><img draggable="false" src="${src(b,0)}" alt="${b.title}"></button>
  <div class="actions"><button onclick="openBook(${i})">${icon('book')}看故事</button><button onclick="openBook(${i},true)">${icon('listen')}聆聽</button><a href="${b.dir==='pig'?'ali':'pond'}/index.html">${icon('game')}玩遊戲</a></div>
  </article>`).join('')}</div>
- <div class="dots">${books.map((b,i)=>`<button aria-label="${b.title}" onclick="choose(${i})"></button>`).join('')}</div>`
+ <div class="dots">${books.map((b,i)=>`<button aria-label="${b.title}" onclick="choose(${i})"></button>`).join('')}</div></div>`
  const list=$('.library')
- list.onscroll=()=>{if(list.scrollWidth>list.clientWidth)mark(list.scrollLeft>(list.scrollWidth-list.clientWidth)/2?1:0)}
+ bindShelf(list)
  choose(selected,false)
 }
-function mark(i){
- selected=i
- document.querySelectorAll('.dots button').forEach((el,n)=>el.setAttribute('aria-pressed',n===i))
-}
 function choose(i,smooth=true){
- mark(i)
  const list=$('.library')
- list.scrollTo({left:i*list.scrollWidth,behavior:smooth?'smooth':'instant'})
+ if(!list)return
+ selected=Math.max(0,Math.min(books.length-1,i))
+ const cards=[...list.children]
+ const active=cards[selected]
+ const shift=list.scrollWidth>list.clientWidth?active.offsetLeft+(active.offsetWidth-list.clientWidth)/2:0
+ list.scrollTo({left:shift,behavior:smooth&&!matchMedia('(prefers-reduced-motion: reduce)').matches?'smooth':'instant'})
+ cards.forEach((card,n)=>card.classList.toggle('selected',n===selected))
+ document.querySelectorAll('.dots button').forEach((el,n)=>el.setAttribute('aria-pressed',n===selected))
+}
+function bindShelf(list){
+ let drag,blockClick=false,wheel=0,lastWheel=0
+ const shelf=list.parentElement
+ shelf.ondragstart=e=>e.preventDefault()
+ shelf.onpointerdown=e=>{
+  if(!e.isPrimary||e.button!==0)return
+  blockClick=false
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:list.scrollLeft,dx:0}
+ }
+ shelf.onpointermove=e=>{
+  if(!drag||drag.id!==e.pointerId)return
+  const dx=e.clientX-drag.x,dy=e.clientY-drag.y
+  if(!blockClick){
+   if(Math.max(Math.abs(dx),Math.abs(dy))<9)return
+   if(Math.abs(dx)<Math.abs(dy)){drag=null;return}
+   blockClick=true
+   shelf.setPointerCapture(e.pointerId)
+   list.classList.add('dragging')
+  }
+  drag.dx=dx
+  if(list.scrollWidth>list.clientWidth)list.scrollLeft=drag.left-dx
+  else list.style.translate=Math.max(-22,Math.min(22,dx*.15))+'px'
+ }
+ function finish(e,cancel){
+  if(!drag||drag.id!==e.pointerId)return
+  const dx=drag.dx
+  drag=null
+  list.classList.remove('dragging')
+  list.style.translate=''
+  if(blockClick)choose(selected-(cancel||Math.abs(dx)<32?0:Math.sign(dx)))
+ }
+ shelf.onpointerup=e=>finish(e,false)
+ shelf.onpointercancel=e=>finish(e,true)
+ shelf.onlostpointercapture=e=>{if(e.target===shelf)finish(e,true)}
+ shelf.addEventListener('click',e=>{
+  if(blockClick&&e.detail){e.preventDefault();e.stopPropagation();blockClick=false}
+ },true)
+ shelf.addEventListener('wheel',e=>{
+  if(e.ctrlKey||Math.abs(e.deltaX)<=Math.abs(e.deltaY))return
+  e.preventDefault()
+  if(e.timeStamp-lastWheel>180)wheel=0
+  lastWheel=e.timeStamp
+  if(Math.abs(wheel)>=30)return
+  wheel+=e.deltaX*(e.deltaMode?16:1)
+  if(Math.abs(wheel)>=30)choose(selected+Math.sign(wheel))
+ },{passive:false})
+ list.onfocusin=e=>{
+  const n=[...list.children].indexOf(e.target.closest('article'))
+  if(n>=0&&n!==selected&&e.target.matches(':focus-visible'))choose(n,false)
+ }
 }
 function openBook(i,play=false){
  selected=i;book=books[i];page=0;single=portrait.matches
@@ -201,8 +254,15 @@ audio.ontimeupdate=()=>{
  if(p!==page){const d=Math.sign(p-page);page=p;render(d)}
 }
 portrait.onchange=()=>{if(book){single=portrait.matches;render()}else choose(selected,false)}
+window.addEventListener('resize',()=>{if(!book)choose(selected,false)})
 document.onkeydown=e=>{
- if(!book)return
+ if(!book){
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+   e.preventDefault()
+   choose(selected+(e.key==='ArrowLeft'?-1:1))
+  }
+  return
+ }
  if(e.key==='Escape')return app.classList.contains('focus')?focusBook():home()
  if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();turn(e.key==='ArrowLeft'?-1:1)}
 }

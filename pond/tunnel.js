@@ -76,7 +76,7 @@ function updateFlight(){
  if(flies===3){
   el.remove();collect(0);medal(0);state=3
   $('player').animate([{rotate:'-15deg'},{rotate:'18deg'},{rotate:'0deg'}],960)
-  talk(['lost','travel1'],()=>swim(0))
+  talk(['lost'],()=>swim(0))
   return
  }
  mode='swim';focusId='fly';idle=age+8
