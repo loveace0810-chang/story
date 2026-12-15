@@ -1,5 +1,5 @@
 @font-face{font-family:round;src:url(fonts/numbers.woff);font-display:swap}
-@font-face{font-family:round;src:url(fonts/reading.woff?v=6);unicode-range:U+3400-9FFF;font-display:swap}
+@font-face{font-family:round;src:url(fonts/reading.woff?v=7);unicode-range:U+3400-9FFF;font-display:swap}
 .paper[aria-busy=true]:after{content:"";position:absolute;bottom:0;left:0;height:4px;background:#125f58;animation:loading 1s .25s infinite alternate}
 @keyframes loading{from{width:0}to{width:95%}}
 *{box-sizing:border-box}

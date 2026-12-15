@@ -43,7 +43,7 @@ function home(){
  <h1>亦宸的<span>原創故事集</span></h1>
  <div class="library">${books.map((b,i)=>`<article>
  <button class="cover" onclick="openBook(${i})"><img src="${src(b,0)}" alt="${b.title}"></button>
- <div class="actions"><button onclick="openBook(${i})">${icon('book')}看故事</button><button onclick="openBook(${i},true)">${icon('listen')}聆聽</button>${b.dir==='pig'?'<a href="ali/index.html">'+icon('game')+'玩遊戲</a>':''}</div>
+ <div class="actions"><button onclick="openBook(${i})">${icon('book')}看故事</button><button onclick="openBook(${i},true)">${icon('listen')}聆聽</button><a href="${b.dir==='pig'?'ali':'pond'}/index.html">${icon('game')}玩遊戲</a></div>
  </article>`).join('')}</div>
  <div class="dots">${books.map((b,i)=>`<button aria-label="${b.title}" onclick="choose(${i})"></button>`).join('')}</div>`
  const list=$('.library')

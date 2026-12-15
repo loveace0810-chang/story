@@ -69,11 +69,11 @@ const walk=t=>[0,1,2,1][Math.floor(t*10)%4]
 const speech=new Audio()
 let talking=false,continueVoice=false
 let voiceIndex=0
-function stopVoice(){voiceIndex++;speech.pause();talking=false;continueVoice=false;window.speechSynthesis?.cancel()}
+function stopVoice(){voiceIndex++;speech.pause();talking=false;continueVoice=false}
 function voice(key){
  stopVoice()
  if(muted)return
- speech.src='voice/'+key+'.mp3'+(key==='year'?'?v=7':'');talking=true
+ speech.src='voice/'+key+'.mp3?v=el1';talking=true
  const id=voiceIndex
  speech.play().catch(()=>{if(id===voiceIndex)talking=false})
 }
@@ -117,13 +117,6 @@ function startPop(){
  noise.connect(filter).connect(gain).connect(ac.destination);noise.start()
  tone(230,.44,.27,56)
 }
-function say(s){
- if(muted||!window.speechSynthesis)return
- const voice=speechSynthesis.getVoices().find(v=>v.localService&&/^zh[-_]TW/i.test(v.lang))
- if(!voice)return
- speechSynthesis.cancel()
- const u=new SpeechSynthesisUtterance(s);u.voice=voice;u.lang='zh-TW';u.rate=.9;speechSynthesis.speak(u)
-}
 function flash(s){$('toast').textContent=s;notice=clock+1.35}
 function medal(n){
  if(earned.has(n))return
@@ -132,7 +125,6 @@ function medal(n){
 }
 function reset(name,title,back,html,msg,controls,fn,preview=false){
  stopVoice();$('world').dataset.scene=name;scene=name;clock=notice=beatTime=0;held=false;gesture=null;tick=null;action=fn
- window.speechSynthesis?.cancel()
  hud.classList.remove('urgent')
  $('title').textContent=title;hud.textContent=$('toast').textContent=''
  bg.replaceChildren();bg.style.cssText='';bg.className=back
@@ -144,12 +136,13 @@ function reset(name,title,back,html,msg,controls,fn,preview=false){
  stage.animate([{opacity:.2},{opacity:1}],{duration:300})
 }
 function pause(html=''){
- continueVoice=!speech.paused;speech.pause();paused=true;held=false;gesture=null;ac?.suspend();window.speechSynthesis?.cancel()
+ continueVoice=!speech.paused;speech.pause();paused=true;held=false;gesture=null;ac?.suspend()
  document.body.classList.add('paused')
- modal.innerHTML=(html||'<h2>休息一下</h2>')+btn('resume','繼續','go')+btn('restart','從頭玩')+'<a href="../index.html">回書架</a>'
+ modal.innerHTML=(html||'<h2>休息一下</h2><small>Voice by elevenlabs.io</small>')+btn('resume','繼續','go')+btn('restart','從頭玩')+'<a href="../index.html">回書架</a>'
  modal.showModal()
 }
 function resume(){
+ if(modal.querySelector("#condition")&&!continueVoice)stopVoice()
  if(continueVoice&&!muted)speech.play().catch(()=>{});modal.close();paused=false;last=performance.now();document.body.classList.remove('paused');initAudio()
 }
 function album(){
@@ -161,7 +154,7 @@ $('pause').onclick=()=>pause()
 $('album').onclick=album
 $('sound').onclick=()=>{
  muted=!muted;$('sound').textContent=muted?'靜音':'聲音'
- if(muted){stopVoice();ac?.suspend();window.speechSynthesis?.cancel()}else initAudio()
+ if(muted){stopVoice();ac?.suspend()}else initAudio()
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!paused)pause()})
 window.addEventListener('orientationchange',()=>{if(!paused)pause()})
@@ -177,7 +170,7 @@ document.onclick=e=>{
   return
  }
  if(id==='confirm'){resume();return start()}
- if(id.startsWith('badge')){const txt=medals[+id.slice(5)][2];$('condition').textContent=txt;say(txt);return}
+ if(id.startsWith('badge')){const txt=medals[+id.slice(5)][2];$('condition').textContent=txt;voice(id);return}
  if(!paused&&!waiting)action?.(id,e)
 }
 // Safari can show its selection menu during a sustained dive.
@@ -237,7 +230,7 @@ function frame(t){
   if(clock>=beatTime){
    beatTime=clock+.52
    const note=[262,330,392,523,440,392,330,294][beat++%8]
-   tone(note,.42,talking||window.speechSynthesis?.speaking ? .004 : .016,note)
+   tone(note,.42,talking ? .004 : .016,note)
   }
   tick?.(dt)
  }
@@ -548,7 +541,7 @@ function train(i,preview=false,repeat=false){
    }
   }
   if(i===1)$('net').disabled=true
-  if(i!==0&&!repeat)say(rules[i])
+  if(!repeat)voice('rule'+i)
   stage.insertAdjacentHTML('beforeend','<div id="touchCue" hidden>'+tapHand+'</div>')
  }
  function showKey(key){
