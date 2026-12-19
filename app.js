@@ -1,7 +1,8 @@
 const $=q=>document.querySelector(q), app=$('main'), audio=$('audio')
 const books=[
- {title:'小豬阿力變強壯',dir:'pig',ext:'jpg',times:[0,7,23.667,28.865,38.25,45,51.625,58.6,63.583,69.102,75.375,89.346,94.542,102.832,109.5,119.442,128,132.596,140.583,145.81,152.125,159.288,166,171.776,185.875]},
- {title:'小魚找媽媽',dir:'fish',ext:'png',times:[0.0, 4.667, 10.417, 14.042, 21.125, 24.833, 31.292, 37.542, 44.792, 51.625, 57.917, 63.417, 70.708, 75.833, 86.583, 97.958, 105.958, 114.625, 122.917, 134.167, 141.833, 149.208, 158.125, 166.833, 181.667, 191.042]}
+ {title:'小豬阿力變強壯',dir:'pig',game:'ali',ext:'jpg',times:[0,7,23.667,28.865,38.25,45,51.625,58.6,63.583,69.102,75.375,89.346,94.542,102.832,109.5,119.442,128,132.596,140.583,145.81,152.125,159.288,166,171.776,185.875]},
+ {title:'小魚找媽媽',dir:'fish',game:'pond',ext:'png',times:[0.0, 4.667, 10.417, 14.042, 21.125, 24.833, 31.292, 37.542, 44.792, 51.625, 57.917, 63.417, 70.708, 75.833, 86.583, 97.958, 105.958, 114.625, 122.917, 134.167, 141.833, 149.208, 158.125, 166.833, 181.667, 191.042]},
+ {title:'動物過中秋節',dir:'moon',count:26}
 ]
 const icons={
  game:'M7 6H17Q21 6 22 17Q22 22 16 16H8Q2 22 2 17Q3 6 7 6ZM6 11H10M8 9V13M15 12h.3M18 10h.3',
@@ -34,6 +35,7 @@ function load(url,priority='high'){
 const portrait=matchMedia('(orientation:portrait) and (max-width:1000px)')
 let book,page,single,selected=0
 function home(){
+ if(book&&location.hash==='#moon')history.replaceState(null,'',location.href.split('#')[0])
  revision++
  audio.pause()
  if(audio.hasAttribute('src')){audio.removeAttribute('src');audio.load()}
@@ -43,7 +45,7 @@ function home(){
  <h1>亦宸的<span>原創故事集</span></h1>
  <div class="library">${books.map((b,i)=>`<article>
  <button class="cover" onclick="openBook(${i})"><img draggable="false" src="${src(b,0)}" alt="${b.title}"></button>
- <div class="actions"><button onclick="openBook(${i})">${icon('book')}看故事</button><button onclick="openBook(${i},true)">${icon('listen')}聆聽</button><a href="${b.dir==='pig'?'ali':'pond'}/index.html">${icon('game')}玩遊戲</a></div>
+ <div class="actions"><button onclick="openBook(${i})">${icon('book')}看故事</button>${b.times?`<button onclick="openBook(${i},true)">${icon('listen')}聆聽</button>`:''}${b.game?`<a href="${b.game}/index.html">${icon('game')}玩遊戲</a>`:''}</div>
  </article>`).join('')}</div>
  <div class="dots">${books.map((b,i)=>`<button aria-label="${b.title}" onclick="choose(${i})"></button>`).join('')}</div></div>`
  const list=$('.library')
@@ -119,13 +121,13 @@ function openBook(i,play=false){
  app.className='reader '+book.dir
  app.innerHTML=`<nav><button onclick="home()" aria-label="回書架">${icon('prev')}<span>書架</span></button>
  <strong>${book.title}</strong>
- <div>${i?'<a href="fish/story.mp4" onclick="audio.pause()" target="_blank" rel="noopener" aria-label="看影片">'+icon('video')+'</a>':''}
+ <div>${book.dir==='fish'?'<a href="fish/story.mp4" onclick="audio.pause()" target="_blank" rel="noopener" aria-label="看影片">'+icon('video')+'</a>':''}
  <button id="layout" onclick="single=!single;render()"></button>
  <button id="zoom" aria-label="放大閱讀" aria-pressed="false" onclick="zoomBook()"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6M7 10h6"/><path class="plus" d="M10 7v6"/></svg></button>
  <button aria-label="專心閱讀" onclick="focusBook()">${icon('expand')}</button></div></nav>
  <section><div class="paper"></div></section>
- <footer><div class="progress"><input type="range" min="0" max="${book.times.length-1}" aria-label="跳到指定頁" oninput="go(+this.value)"><output></output></div>
- <div class="controls"><button id="prev" onclick="turn(-1)" aria-label="上一頁">${icon('prev')}</button><button id="listen" onclick="listen()"></button><button id="next" onclick="turn(1)" aria-label="下一頁">${icon('next')}</button></div></footer>
+ <footer><div class="progress"><input type="range" min="0" max="${pageCount()-1}" aria-label="跳到指定頁" oninput="go(+this.value)"><output></output></div>
+ <div class="controls"><button id="prev" onclick="turn(-1)" aria-label="上一頁">${icon('prev')}</button>${book.times?'<button id="listen" onclick="listen()"></button>':''}<button id="next" onclick="turn(1)" aria-label="下一頁">${icon('next')}</button></div></footer>
  <button class="exit" aria-label="顯示工具列" onclick="focusBook()">${icon('close')}</button>`
  const area=$('section')
  let start
@@ -156,11 +158,13 @@ function zoomBook(){
  $('#zoom').setAttribute('aria-label',zoom?'還原大小':'放大閱讀')
  $('section').scrollTo(0,0)
 }
+const pageCount=()=>book.count??book.times.length
 const pair=p=>!single&&p>=2&&p<24
 const first=p=>pair(p)?p-p%2:p
 function pageWidth(p){
  const available=Math.min(innerWidth/(pair(p)?2:1),innerHeight*.75)
  if(p===0&&available<=460)return 540
+ if(book.dir==='moon')return 957
  return book.dir==='pig'&&available>460?1200:750
 }
 async function render(direction=0){
@@ -170,9 +174,9 @@ async function render(direction=0){
  $('output').textContent=label
  $('input').value=page
  $('input').setAttribute('aria-valuetext',label)
- $('input').style.setProperty('--read',100*page/(book.times.length-1)+'%')
+ $('input').style.setProperty('--read',100*page/(pageCount()-1)+'%')
  $('#prev').disabled=n===0
- $('#next').disabled=n===book.times.length-1
+ $('#next').disabled=n===pageCount()-1
  $('#layout').innerHTML=icon(single?'book':'one')+'<span>'+(single?'雙頁':'單頁')+'</span>'
  $('#layout').setAttribute('aria-label',single?'改看雙頁':'改看單頁')
  const width=pageWidth(n)
@@ -185,7 +189,7 @@ async function render(direction=0){
  async function prepare(p){
   let image
   try{image=await load(src(currentBook,p,width))}
-  catch{image=await load(currentBook.dir+'/'+p+'.'+currentBook.ext)}
+  catch(err){if(!currentBook.ext)throw err;image=await load(currentBook.dir+'/'+p+'.'+currentBook.ext)}
   image.draggable=false
   image.alt=p===0?'封面':p===25?'封底':'第 '+p+' 頁'
   return image
@@ -226,30 +230,31 @@ async function render(direction=0){
  }
  const next=n+(two?2:1)
  const ahead=navigator.connection?.saveData?1:two?4:3
- for(let p=next;p<Math.min(next+ahead,book.times.length);p++)
+ for(let p=next;p<Math.min(next+ahead,pageCount());p++)
   load(src(book,p,pageWidth(p)),'low').catch(()=>{})
 }
 function go(p){
- if(p<0||p>=book.times.length)return
+ if(p<0||p>=pageCount())return
  const d=Math.sign(p-page);page=p;render(d)
  if(audio.hasAttribute('src'))audio.currentTime=book.times[p]
 }
 function turn(d){const n=first(page);go(first(n+(d>0&&pair(n)?2:d)))}
 function update(){
- if(book)$('#listen').innerHTML=icon(audio.paused?'listen':'pause')+(audio.ended?'重聽':audio.paused?'聆聽':'暫停')
+ if(book?.times)$('#listen').innerHTML=icon(audio.paused?'listen':'pause')+(audio.ended?'重聽':audio.paused?'聆聽':'暫停')
 }
 async function listen(){
+ if(!book?.times)return
  if(!audio.paused)return audio.pause()
  if(audio.ended)go(0)
  if(!audio.hasAttribute('src')){
   audio.src=book.dir+'/story.mp3'
   audio.currentTime=book.times[page]
  }
- try{await audio.play()}catch(e){if(book&&e.name!=='AbortError')$('#listen').textContent='再試一次'}
+ try{await audio.play()}catch(e){if(book?.times&&e.name!=='AbortError')$('#listen').textContent='再試一次'}
 }
 audio.onplay=audio.onpause=audio.onended=update
 audio.ontimeupdate=()=>{
- if(!book||audio.paused||audio.seeking)return
+ if(!book?.times||audio.paused||audio.seeking)return
  const p=book.times.findLastIndex(t=>t<=audio.currentTime+.001)
  if(p!==page){const d=Math.sign(p-page);page=p;render(d)}
 }
@@ -267,3 +272,4 @@ document.onkeydown=e=>{
  if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();turn(e.key==='ArrowLeft'?-1:1)}
 }
 home()
+if(location.hash==='#moon')openBook(books.findIndex(b=>b.dir==='moon'))
