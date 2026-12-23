@@ -53,7 +53,7 @@ nav{justify-content:space-between;padding:10px 2vw;gap:4px}
 nav strong{font-weight:400;font-size:clamp(14px,2.4vw,22px)}
 nav button,nav a{padding:0 11px}
 nav button:hover,nav a:hover,.controls button:not(#listen){background:#173f3e0a}
-section{min-height:0;min-width:0;container-type:size;display:grid;place-items:center;cursor:pointer;touch-action:pan-y pinch-zoom;user-select:none}
+section{min-height:0;min-width:0;container-type:size;display:grid;grid-template: minmax(0,1fr) / minmax(0,1fr);place-items:center;cursor:pointer;touch-action:pan-y pinch-zoom;user-select:none}
 .paper{width:min(100cqw,75cqh);aspect-ratio:3/4;position:relative;perspective:1600px;box-shadow:0 8px 28px #3e2e191a}
 .pair{width:min(100cqw,150cqh);aspect-ratio:3/2}
 .pages,.leaf{position:absolute;inset:0;display:flex;pointer-events:none}

@@ -2,7 +2,7 @@ const $=q=>document.querySelector(q), app=$('main'), audio=$('audio')
 const books=[
  {title:'小豬阿力變強壯',dir:'pig',game:'ali',ext:'jpg',times:[0,7,23.667,28.865,38.25,45,51.625,58.6,63.583,69.102,75.375,89.346,94.542,102.832,109.5,119.442,128,132.596,140.583,145.81,152.125,159.288,166,171.776,185.875]},
  {title:'小魚找媽媽',dir:'fish',game:'pond',ext:'png',times:[0.0, 4.667, 10.417, 14.042, 21.125, 24.833, 31.292, 37.542, 44.792, 51.625, 57.917, 63.417, 70.708, 75.833, 86.583, 97.958, 105.958, 114.625, 122.917, 134.167, 141.833, 149.208, 158.125, 166.833, 181.667, 191.042]},
- {title:'動物過中秋節',dir:'moon',count:26}
+ {title:'動物過中秋節',dir:'moon',count:34,version:'32'}
 ]
 const icons={
  game:'M7 6H17Q21 6 22 17Q22 22 16 16H8Q2 22 2 17Q3 6 7 6ZM6 11H10M8 9V13M15 12h.3M18 10h.3',
@@ -14,7 +14,7 @@ const icons={
  close:'M5 5L19 19M5 19L19 5'
 }
 const icon=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[k]}"/></svg>`
-const src=(b,p,w=540)=>b.dir+'/'+p+'-'+w+'.webp'
+const src=(b,p,w=540)=>b.dir+'/'+p+'-'+w+'.webp'+(b.version?'?v='+b.version:'')
 const cache=new Map()
 let revision=0
 function load(url,priority='high'){
@@ -159,7 +159,7 @@ function zoomBook(){
  $('section').scrollTo(0,0)
 }
 const pageCount=()=>book.count??book.times.length
-const pair=p=>!single&&p>=2&&p<24
+const pair=p=>!single&&p>=2&&p<pageCount()-2
 const first=p=>pair(p)?p-p%2:p
 function pageWidth(p){
  const available=Math.min(innerWidth/(pair(p)?2:1),innerHeight*.75)
@@ -170,7 +170,7 @@ function pageWidth(p){
 async function render(direction=0){
  const request=++revision
  const n=first(page),two=pair(n),paper=$('.paper')
- const label=n===0?'封面':n===25?'封底':(two?n+'–'+(n+1):n)+' / 24'
+ const label=n===0?'封面':n===pageCount()-1?'封底':(two?n+'–'+(n+1):n)+' / '+(pageCount()-2)
  $('output').textContent=label
  $('input').value=page
  $('input').setAttribute('aria-valuetext',label)
@@ -191,7 +191,7 @@ async function render(direction=0){
   try{image=await load(src(currentBook,p,width))}
   catch(err){if(!currentBook.ext)throw err;image=await load(currentBook.dir+'/'+p+'.'+currentBook.ext)}
   image.draggable=false
-  image.alt=p===0?'封面':p===25?'封底':'第 '+p+' 頁'
+  image.alt=p===0?'封面':p===pageCount()-1?'封底':'第 '+p+' 頁'
   return image
  }
  let images
